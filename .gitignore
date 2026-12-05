@@ -1,0 +1,11 @@
+# Le kit et les sorties de build ne se recopient pas dans le dépôt
+Build/
+logs/
+Resources/
+*.zip
+*.exe
+# Photos et vidéos lourdes : dans la release, jamais dans l'historique
+*.mp4
+*.mov
+*.MOV
+*.HEIC
