@@ -9,3 +9,9 @@ Resources/
 *.mov
 *.MOV
 *.HEIC
+# Sorties des scripts de src/ (a recopier dans MESURES.md, pas a committer)
+mesures_sortie.txt
+ma_ligne_mesures.txt
+oeil-gauche.png
+oeil-droit.png
+fenetre.png

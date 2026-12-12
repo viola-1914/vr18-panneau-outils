@@ -1,0 +1,20 @@
+# PanneauOutils - VR-18, jalon 1 : l'atelier vide a taille reelle, vu par deux yeux.
+#
+# Le kit Nkentseu vit HORS de ce depot : une seule ligne a changer si on le
+# deplace ou si on le met a jour (meme montage que la salle du cours).
+
+from Jenga import *
+
+KIT = "C:/Nkentseu/NkentseuKit.jenga"
+
+with workspace("PanneauOutilsWks"):
+    configurations(["Debug", "Release"])
+
+    useconfig(KIT)              # en-tetes, dossiers de bibliotheques, ordre de lien
+
+    with project("PanneauOutils"):
+        windowedapp()           # application a fenetre : pas de console derriere
+        language("C++")
+        cppdialect("C++17")
+        files(["main.cpp", "piece/**.cpp"])
+        usenkentseukit()        # fonction ecrite par `jenga kit`
