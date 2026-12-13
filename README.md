@@ -56,5 +56,5 @@ Voir `MESURES.md` (script `src\mesurer.ps1`, à lancer par chaque membre sur sa 
 
 - Kit : R3D 1.1.0 (depuis le jalon 2 ; le jalon 1 a été fait avec Nkentseu 1.0.0 et Jenga v2.8.12)
 - Modules utilisés : NKXR, NKRenderer, NKRHI, NKAudio (tous dans le kit R3D)
-- Jenga : `<version écrite par jenga au build>`
+- Jenga : 2.12.1 (celui de NKCode 1.8.1)
 

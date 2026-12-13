@@ -52,7 +52,7 @@ Lancer `src\lancer.ps1`, puis reporter la ligne qui commence par `outils :` dans
 
 | Membre | Machine | Date | Ligne `outils` | Code de sortie |
 |---|---|---|---|---|
-| Ines | | | | |
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | 2026-12-13 | outils : station a air chaud : ok, fer a souder : ok, multimetre : ok, colle T-7000 : ok, metre ruban : ok (5/5 charges) | 0 |
 | Ahmed | | | | |
 
 ### Résultats
@@ -61,7 +61,7 @@ Lancer `src\mesurer.ps1 -Prenom <prénom>`, puis reporter les deux lignes de `sr
 
 | Membre | Machine (processeur, carte graphique, écran) | Interface graphique | Synchronisation verticale | Date | Médiane (ms) | Maximum (ms) | Images hors budget |
 |---|---|---|---|---|---|---|---|
-| Ines | | | Oui | | | | |
-| Ines | | | Non | | | | |
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | OpenGL | 1000 intervalles apres 30 images, deux yeux 640x720 (simulateur NKXR), outils charges 5/5, synchro verticale oui | 2026-12-13 | 16.730 | 22.437 | 999 / 1000 au-dessus de 11,1 ms (90 Hz) ; 990 au-dessus de 13,9 ms (72 Hz) |
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | OpenGL | 1000 intervalles apres 30 images, deux yeux 640x720 (simulateur NKXR), outils charges 5/5, synchro verticale non | 2026-12-13 | 12.944 | 16.110 | 997 / 1000 au-dessus de 11,1 ms (90 Hz) ; 87 au-dessus de 13,9 ms (72 Hz) |
 | Ahmed | | | Oui | | | | |
 | Ahmed | | | Non | | | | |
