@@ -24,4 +24,4 @@
 - Passage de la boucle VR au simulateur NKXR dans `src/main.cpp`, sur le modèle de l’application `NKXRDemo` du moteur Nkentseu, avec l’affichage corrigé du jalon 1.
 - Décisions de la semaine 2 dans `DECISIONS.md`, sections ajoutées dans `docs/PIECE.md`, `MESURES.md` et `README.md`.
 
-**Aide d’un assistant IA** — Ce code et ces documents ont été rédigés avec l’aide de Claude (Anthropic), le 11 décembre 2026. L’assistant n’a ni compilé ni lancé le programme : il a vérifié la syntaxe et testé la logique de saisie et de déplacement hors du moteur. L’équipe a compilé et testé le programme le `<date>`.
+
