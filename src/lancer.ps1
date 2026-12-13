@@ -1,13 +1,16 @@
-# lancer.ps1 - VR-18, jalon 1 : compile et lance l'atelier a taille reelle.
+# lancer.ps1 - VR-18 : compile et lance le panneau d'outils (simulateur NKXR).
 #
 # Lancement, depuis le dossier src, dans PowerShell :
 #     powershell -ExecutionPolicy Bypass -File .\lancer.ps1
 # Si le code source de Nkentseu n'est pas au meme endroit que chez Ines :
 #     powershell -ExecutionPolicy Bypass -File .\lancer.ps1 -NkentseuSource "D:\chemin\vers\Nkentseu"
 #
-# Dans la fenetre : souris = tourner la tete, fleches = marcher,
-# Page precedente / Page suivante (ou + / - du pave numerique) = IPD +/- 1 mm,
-# R = IPD 63 mm, P = plafond, F = retourner l'image (haut / bas), Echap = quitter.
+# Dans la fenetre : souris = tete, ZQSD = pas, clic droit tenu = saisir,
+# fleche haut tenue puis relachee = teleportation, gauche/droite = 30 degres,
+# I = inventaire, N = nouvelle journee, Page precedente / Page suivante
+# (ou + / - du pave numerique) = IPD +/- 1 mm, R = IPD 63 mm, P = plafond,
+# F = retourner l'image (haut / bas), Echap = quitter. L'aide et les messages
+# s'affichent dans le titre de la fenetre. Le detail est dans README.md.
 #
 # Temoin a un seul oeil, dessine directement dans la fenetre (chapitre 7) :
 #     powershell -ExecutionPolicy Bypass -File .\lancer.ps1 -Mono
@@ -50,14 +53,14 @@ if ($null -eq $exe) {
 }
 Write-Host "Executable : $($exe.FullName)" -ForegroundColor Green
 
-foreach ($f in @("fenetre.png", "oeil-gauche.png", "oeil-droit.png", "mesures_sortie.txt")) { if (Test-Path $f) { Remove-Item $f } }
+foreach ($f in @("fenetre.png", "mesures_sortie.txt")) { if (Test-Path $f) { Remove-Item $f } }
 if ($Mono) { $env:VR18_MONO = "1" } else { Remove-Item Env:VR18_MONO -ErrorAction SilentlyContinue }
 
 $p = Start-Process -FilePath $exe.FullName -WorkingDirectory $PSScriptRoot -Wait -PassThru
 Remove-Item Env:VR18_MONO -ErrorAction SilentlyContinue
-Write-Host "Code de sortie : $($p.ExitCode) (0 = cotes OK, 6 = cotes fausses)"
+Write-Host "Code de sortie : $($p.ExitCode) (0 = tout OK, 6 = cotes fausses, 7 = un outil non charge)"
 if (Test-Path "mesures_sortie.txt") {
-    Get-Content "mesures_sortie.txt" | Select-Object -First 12
+    Get-Content "mesures_sortie.txt" | Select-Object -First 7
 } elseif (Test-Path "logs\app.log") {
     Get-Content "logs\app.log" -Tail 30
 }

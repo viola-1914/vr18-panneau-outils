@@ -1,4 +1,5 @@
-# PanneauOutils - VR-18, jalon 1 : l'atelier vide a taille reelle, vu par deux yeux.
+# PanneauOutils - VR-18 : le panneau d'outils d'un atelier de reparation (jalon 2 :
+# cinq outils charges depuis src/assets/outils, saisis, poses, deplacement).
 #
 # Le kit Nkentseu vit HORS de ce depot : une seule ligne a changer si on le
 # deplace ou si on le met a jour (meme montage que la salle du cours).
@@ -16,5 +17,5 @@ with workspace("PanneauOutilsWks"):
         windowedapp()           # application a fenetre : pas de console derriere
         language("C++")
         cppdialect("C++17")
-        files(["main.cpp", "piece/**.cpp"])
+        files(["main.cpp", "piece/**.cpp", "interaction/**.cpp"])
         usenkentseukit()        # fonction ecrite par `jenga kit`

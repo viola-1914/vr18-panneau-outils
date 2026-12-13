@@ -1,4 +1,4 @@
-# mesurer.ps1 - VR-18, jalon 1 : le temps d'image, mesure sur VOTRE machine.
+# mesurer.ps1 - VR-18, jalons 1 et 2 : le temps d'image, mesure sur VOTRE machine.
 #
 # Compile l'atelier, puis le lance deux fois, 1040 images chacune (il se ferme
 # seul ; on garde 1000 intervalles apres 30 images de demarrage) :
@@ -66,7 +66,7 @@ $lignes = @()
 foreach ($sansAttente in @($false, $true)) {
     $v = Mesurer $sansAttente
     $synchro = if ($sansAttente) { "non" } else { "oui" }
-    $methode = "$($v['intervalles']) intervalles apres 30 images, deux yeux 640x720, synchro verticale $synchro"
+    $methode = "$($v['intervalles']) intervalles apres 30 images, deux yeux 640x720 (simulateur NKXR), outils charges $($v['outils_charges'])/5, synchro verticale $synchro"
     $hors = "$($v['hors_budget_90hz']) / $($v['intervalles']) au-dessus de 11,1 ms (90 Hz) ; $($v['hors_budget_72hz']) au-dessus de 13,9 ms (72 Hz)"
     $lignes += "| $Prenom | $machine | $($v['api']) | $methode | $date | $($v['mediane_ms']) | $($v['max_ms']) | $hors |"
 }
