@@ -41,3 +41,27 @@ Le temps disponible par image est de 11,1 ms à 90 Hz et de 13,9 ms à 72 Hz.
 | Ines | | | Non | | | | |
 | Ahmed | | | Oui | | | | |
 | Ahmed | | | Non | | | | |
+
+## Semaine 2 — Outils chargés et temps d’image
+
+Même méthode qu’en semaine 1, avec le programme du jalon 2 : la scène contient le poste, le panneau et les cinq outils, et la tête vient du simulateur NKXR. Les résultats de la semaine 2 se reportent ici, pas dans le tableau de la semaine 1.
+
+### Chargement des outils
+
+Lancer `src\lancer.ps1`, puis reporter la ligne qui commence par `outils :` dans `src/mesures_sortie.txt`.
+
+| Membre | Machine | Date | Ligne `outils` | Code de sortie |
+|---|---|---|---|---|
+| Ines | | | | |
+| Ahmed | | | | |
+
+### Résultats
+
+Lancer `src\mesurer.ps1 -Prenom <prénom>`, puis reporter les deux lignes de `src/ma_ligne_mesures.txt`.
+
+| Membre | Machine (processeur, carte graphique, écran) | Interface graphique | Synchronisation verticale | Date | Médiane (ms) | Maximum (ms) | Images hors budget |
+|---|---|---|---|---|---|---|---|
+| Ines | | | Oui | | | | |
+| Ines | | | Non | | | | |
+| Ahmed | | | Oui | | | | |
+| Ahmed | | | Non | | | | |

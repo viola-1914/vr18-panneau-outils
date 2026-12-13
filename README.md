@@ -14,23 +14,37 @@ powershell -ExecutionPolicy Bypass -File .\lancer.ps1
 
 Le script relie le dossier `Resources` de Nkentseu, lance `jenga build --config Release`, puis ouvre `PanneauOutils.exe` (trouvé sous `src\Build\`). Si le code source de Nkentseu n'est pas dans `C:\Users\HP\Documents\GitHub\Nkentseu`, ajouter `-NkentseuSource "<dossier>"`.
 
-À la sortie, la première ligne de `src\mesures_sortie.txt` dit si les cotes de la scène correspondent aux cotes du modèle (`cotes OK`, à 2 cm près).
+À la sortie, `src\mesures_sortie.txt` dit si les cotes de la scène correspondent aux cotes du modèle (`cotes OK`, à 2 cm près) et si les cinq outils ont été chargés depuis leurs fichiers (`5/5 charges`). Code de sortie : 0 si tout va bien, 6 si les cotes sont fausses, 7 si un outil n'a pas pu être chargé.
 
-## Dans l'atelier (sans casque)
+La tête, les deux yeux et les mains viennent de NKXR, sur son **simulateur** (pas besoin de casque). La variable `PANNEAU_API` (`opengl`, `vulkan`, `dx11`, `dx12`) choisit l'interface graphique essayée en premier.
+
+## Dans l'atelier (simulateur NKXR, sans casque)
+
+On part debout à 75 cm du panneau, face à lui. Les cinq outils sont posés sur le poste de travail ; le but est de les ranger chacun sur sa silhouette.
 
 | Touche | Effet |
 |---|---|
 | Souris | tourner la tête |
-| Flèches | marcher dans l'atelier (la tête reste à l'intérieur) |
+| Z Q S D (ou W A S D) | faire un pas (Espace / C : monter, descendre ; Maj : plus vite) |
+| Clic droit tenu | saisir l'outil près de la main droite, ou de loin celui que touche le rayon (il s'éclaire) |
+| Relâcher le clic droit | poser : près de sa silhouette, l'outil s'y range ; devant une autre, il est refusé et revient ; ailleurs, il se pose à plat sur le poste ou le sol |
+| Flèche haut tenue | viser le sol (main gauche) ; marque verte = cible valide |
+| Relâcher la flèche haut | téléportation, avec un court fondu au noir ; cible rouge = annulée |
+| Flèches gauche / droite | tourner de 30 degrés (relâcher avant le cran suivant) |
+| I | inventaire de fin de journée : les outils qui ne sont pas à leur place |
+| N | nouvelle journée : les outils reviennent sur le poste |
 | Page précédente ou + du pavé numérique | écart entre les yeux (IPD) + 1 mm, au plus 80 mm |
 | Page suivante ou − du pavé numérique | IPD − 1 mm, au moins 50 mm |
 | R | IPD remis à 63 mm |
 | P | masquer ou afficher le plafond |
+| F | retourner l'image haut / bas, si elle apparaît à l'envers |
 | Échap | quitter |
 
-L'IPD courant est affiché dans le titre de la fenêtre. La fenêtre montre l'œil gauche à gauche et l'œil droit à droite.
+L'aide, l'IPD, le nombre d'outils rangés et les messages (refus, inventaire) s'affichent dans le titre de la fenêtre, pas dans l'image : sur la machine d'Ines, le dessin 2D du moteur n'affichait rien de juste (correctif 4 du jalon 1). La fenêtre montre l'œil gauche à gauche et l'œil droit à droite. La silhouette visée devient verte si c'est la bonne, rouge si ce n'est pas la place de l'outil tenu.
 
-Si les deux yeux ne s'affichent pas, `lancer.ps1 -Mono` montre l'atelier vu par un seul œil, dessiné directement dans la fenêtre (le chemin d'affichage du chapitre 7). En mode deux yeux, le programme enregistre aussi l'image qu'il pose dans la fenêtre (les deux yeux côte à côte) dans `src\fenetre.png`. Touche F : retourne l'image haut / bas si elle apparaît à l'envers.
+Si les deux yeux ne s'affichent pas, `lancer.ps1 -Mono` montre l'atelier vu par un seul œil, dessiné directement dans la fenêtre (le chemin d'affichage du chapitre 7) ; on y saisit et range les outils de la même façon. En mode deux yeux, le programme enregistre aussi l'image qu'il pose dans la fenêtre dans `src\fenetre.png`, que `lancer.ps1` ouvre à la fin.
+
+Les modèles des outils (`src/assets/outils/*.obj`) sont écrits par `tools/generer_modeles.py` (Python 3) ; on ne le relance que si une taille change (voir `docs/PIECE.md`).
 
 ## Mesurer le temps d'image
 
