@@ -6,13 +6,15 @@ Projet de décembre 2026 • ANI-IA-4087 • [Ines (23P011)](journal/23P011.md) 
 
 ## Construire et lancer
 
+Il faut le kit **R3D 1.1.0** (NKXR, NKRenderer, NKRHI et NKAudio dans un seul kit) et NKCode 1.7.2 ou plus récent (Jenga 2.12 ou plus). Décompresser l'archive du kit et poser son dossier `R3D` dans `src\Kits\`, pour avoir `src\Kits\R3D\R3D.jenga`. Le kit reste sur la machine : `Kits/` est dans `.gitignore`, il n'entre jamais dans le dépôt.
+
 Dans PowerShell, depuis le dossier `src` :
 
 ```
 powershell -ExecutionPolicy Bypass -File .\lancer.ps1
 ```
 
-Le script relie le dossier `Resources` de Nkentseu, lance `jenga build --config Release`, puis ouvre `PanneauOutils.exe` (trouvé sous `src\Build\`). Si le code source de Nkentseu n'est pas dans `C:\Users\HP\Documents\GitHub\Nkentseu`, ajouter `-NkentseuSource "<dossier>"`.
+Le script vérifie que le kit est en place, lance `jenga build --config Release` (Jenga doit écrire `[kit R3D 1.1.0] charge depuis ...`), puis ouvre `PanneauOutils.exe` (trouvé sous `src\Build\`). Les nuanceurs du moteur sont copiés par le kit à côté de l'exécutable ; l'ancien raccourci `src\Resources` du jalon 1 est retiré par le script.
 
 À la sortie, `src\mesures_sortie.txt` dit si les cotes de la scène correspondent aux cotes du modèle (`cotes OK`, à 2 cm près) et si les cinq outils ont été chargés depuis leurs fichiers (`5/5 charges`). Code de sortie : 0 si tout va bien, 6 si les cotes sont fausses, 7 si un outil n'a pas pu être chargé.
 
@@ -52,6 +54,7 @@ Voir `MESURES.md` (script `src\mesurer.ps1`, à lancer par chaque membre sur sa 
 
 ## Version du kit
 
-- Nkentseu : `<- Nkentseu : 1.0.0 (NKCore, d'après C:\Nkentseu\include\NKCore\NkVersion.h) ; compilé avec Jenga v2.8.12>`
-- Kits utilisés : NKXR, NKRenderer, NKRHI, NKAudio
+- Kit : R3D 1.1.0 (depuis le jalon 2 ; le jalon 1 a été fait avec Nkentseu 1.0.0 et Jenga v2.8.12)
+- Modules utilisés : NKXR, NKRenderer, NKRHI, NKAudio (tous dans le kit R3D)
+- Jenga : `<version écrite par jenga au build>`
 

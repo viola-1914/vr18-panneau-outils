@@ -1,21 +1,22 @@
 # PanneauOutils - VR-18 : le panneau d'outils d'un atelier de reparation (jalon 2 :
 # cinq outils charges depuis src/assets/outils, saisis, poses, deplacement).
 #
-# Le kit Nkentseu vit HORS de ce depot : une seule ligne a changer si on le
-# deplace ou si on le met a jour (meme montage que la salle du cours).
+# Le moteur vient du kit R3D 1.1.0 (NKXR, NKRenderer, NKRHI, NKAudio dans un
+# seul kit), pose a cote de ce fichier dans Kits/R3D/R3D.jenga. Le kit reste
+# sur la machine : il n'est jamais dans le depot (Kits/ est dans .gitignore).
+# Il faut Jenga 2.12.0 ou plus (celui de NKCode 1.7.2). Au chargement, Jenga
+# doit ecrire « [kit R3D 1.1.0] charge depuis ... ».
 
 from Jenga import *
-
-KIT = "C:/Nkentseu/NkentseuKit.jenga"
 
 with workspace("PanneauOutilsWks"):
     configurations(["Debug", "Release"])
 
-    useconfig(KIT)              # en-tetes, dossiers de bibliotheques, ordre de lien
+    loadkit("R3D")              # cherche Kits/R3D/R3D.jenga (un seul kit, NKXR compris)
 
     with project("PanneauOutils"):
         windowedapp()           # application a fenetre : pas de console derriere
         language("C++")
         cppdialect("C++17")
         files(["main.cpp", "piece/**.cpp", "interaction/**.cpp"])
-        usenkentseukit()        # fonction ecrite par `jenga kit`
+        user3d()                # en-tetes, bibliotheques, nuanceurs copies a cote de l'exe

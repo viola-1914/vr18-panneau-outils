@@ -4,7 +4,7 @@
 
 | Ressource | Source | Utilisation |
 |---|---|---|
-| Moteur Nkentseu | Kits NKXR, NKRenderer, NKRHI et NKAudio publiés par Rihen | Installation séparée du dépôt |
+| Moteur Nkentseu | Kit R3D 1.1.0 (NKXR, NKRenderer, NKRHI et NKAudio) publié par Rihen | Installation séparée du dépôt |
 | Exercices d’Ines (23P011) | ANI-IA-4087, chapitre 6, exercice 9 et chapitre 7, exercice 1 | Adaptation du rendu stéréoscopique et de la mesure du temps d’image dans `src/main.cpp` |
 
 ## Réalisations des 10 et 11 décembre 2026

@@ -1,4 +1,5 @@
 # Le kit et les sorties de build ne se recopient pas dans le dépôt
+Kits/
 Build/
 logs/
 Resources/

@@ -12,21 +12,27 @@
 # Pendant les mesures, ne touchez ni la souris ni le clavier.
 
 param(
-    [Parameter(Mandatory = $true)][string]$Prenom,
-    [string]$NkentseuSource = "C:\Users\HP\Documents\GitHub\Nkentseu"
+    [Parameter(Mandatory = $true)][string]$Prenom
 )
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-$sourceResources = Join-Path $NkentseuSource "Resources"
-if (-not (Test-Path (Join-Path $sourceResources "NKRenderer"))) {
-    Write-Host "Introuvable : $sourceResources\NKRenderer" -ForegroundColor Red
-    Write-Host "Relancez avec -NkentseuSource ""<dossier du code source de Nkentseu>""" -ForegroundColor Yellow
+# Le kit R3D 1.1.0 doit etre dans src\Kits\R3D (il n'est pas dans le depot).
+if (-not (Test-Path "Kits\R3D\R3D.jenga")) {
+    Write-Host "Introuvable : src\Kits\R3D\R3D.jenga" -ForegroundColor Red
+    Write-Host "Decompressez le kit R3D 1.1.0 et posez son dossier R3D dans src\Kits (voir README.md)." -ForegroundColor Yellow
     exit 1
 }
-if (-not (Test-Path "Resources")) {
-    cmd /c mklink /J Resources "$sourceResources" | Out-Null
+# L'ancien raccourci src\Resources (vers le code source de Nkentseu) passerait
+# avant les nuanceurs du kit : on le retire. rmdir sans /S n'enleve que le
+# raccourci, jamais les fichiers vers lesquels il pointe.
+if (Test-Path "Resources") {
+    cmd /c rmdir Resources
+    if (Test-Path "Resources") {
+        Write-Host "Le dossier src\Resources existe encore : renommez-le ou supprimez-le, puis relancez." -ForegroundColor Red
+        exit 1
+    }
 }
 
 Write-Host "Compilation..."
