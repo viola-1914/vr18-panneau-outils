@@ -77,6 +77,36 @@ cotes OK : interieur 2.670 x 1.170 x 2.650 m, diagonale 2.915 m, porte 0.950 x 2
 | Tube de colle T-7000 de 110 ml, bouchon compris | 17 | 6 | [Colle](photos/outil-colle-t7000.jpg) |
 | Mètre ruban, boîtier jaune | 8 | 7 | [Mètre ruban](photos/outil-metre-ruban.jpg) |
 
+## Modèles des outils (jalon 2)
+
+Aucun modèle 3D de ces outils n'existe. Chacun est un modèle simplifié, assemblé de boîtes et de cylindres aux tailles du tableau, écrit dans un fichier `src/assets/outils/*.obj` par le script `tools/generer_modeles.py` (le relancer après avoir changé une taille). Le programme charge les cinq fichiers au lancement, relit la taille de chaque modèle et la compare à la fiche (`src/piece/Outils.cpp`) à 5 mm près ; le résultat est la ligne `outils … (5/5 charges)` de `src/mesures_sortie.txt`.
+
+L'épaisseur des outils ne se voit pas sur les photos, prises de dessus : elle est **supposée**, à corriger si un chiffre arrive.
+
+| Outil | Fichier | Longueur × largeur (cm) | Épaisseur (cm) | Détail du modèle |
+|---|---|---|---|---|
+| Station à air chaud | `station_air_chaud.obj` | 22 × 18,5 | 10, supposée | afficheur en relief de 0,5 cm sur la façade |
+| Fer à souder | `fer_a_souder.obj` | 18 × 2 | 2 | manche de 12 cm estimé ; panne de 6 cm supposée |
+| Multimètre | `multimetre.obj` | 14 × 9 | 3,8 (3,5 supposée + écran) | écran en relief |
+| Colle T-7000 | `colle_t7000.obj` | 17 × 6 | 2,5, supposée | tube aplati de 14 cm et bouchon de 3 cm |
+| Mètre ruban | `metre_ruban.obj` | 9 × 7 | 4, supposée | boîtier de 8 cm et bout du ruban de 1 cm |
+
+## Poste et panneau dans la scène (jalon 2)
+
+- **Poste de travail** : plateau de 80 × 36 cm (cotes 8 et 9), dessus à 82 cm (cote 10), contre le mur de la porte dans le coin x = 0 (cote 12) ; quatre pieds de 4 cm. Constantes `POSTE_*` de `src/piece/Piece.h`.
+- **Panneau** : une planche de 1,5 cm d'épaisseur sur le pan de mur au-dessus du poste (cote 11), de x = 5 à 80 cm et de 1,05 à 1,70 m de haut. Ces quatre bornes sont un **choix de l'équipe** (le panneau n'existe pas encore : c'est ce qu'on essaie), à hauteur de main pour quelqu'un assis ou debout au poste. Constantes `PANNEAU_*`.
+- **Silhouettes** : l'empreinte de chaque outil (longueur × largeur, 5 mm de marge) est peinte sur la planche, en deux rangées. Chaque outil y est couché, à plat contre la planche.
+
+| Outil | Centre de la silhouette sur la planche (x ; hauteur), en m | Place de départ sur le poste (x ; z), en m |
+|---|---|---|
+| Station à air chaud | 0,19 ; 1,50 | 0,14 ; 0,20 |
+| Multimètre | 0,43 ; 1,50 | 0,36 ; 0,24 |
+| Colle T-7000 | 0,66 ; 1,50 | 0,60 ; 0,25 |
+| Fer à souder | 0,20 ; 1,22 | 0,36 ; 0,10 |
+| Mètre ruban | 0,45 ; 1,22 | 0,62 ; 0,10 |
+
+Deux centres sont toujours à plus de 20 cm l'un de l'autre : les zones d'aimantation (10 cm de rayon, `src/interaction/Saisie.h`) ne se touchent pas.
+
 ## Photographies de l’atelier
 
 Les photos transmises le 7 décembre 2026 ont été réduites à moins de 500 Ko chacune. Les métadonnées ont été supprimées. Les passants et l’enseigne ont été floutés. Les clichés où une personne reste identifiable ou un numéro de téléphone apparaît sont exclus de la publication.

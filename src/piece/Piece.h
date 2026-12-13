@@ -1,4 +1,7 @@
-// Piece.h — module src/piece : l'atelier vide, a taille reelle (VR-18, jalon 1).
+// Piece.h — module src/piece : l'atelier a taille reelle (VR-18, jalons 1 et 2).
+//
+// Jalon 2 : le poste de travail et le panneau d'outils sont ajoutes (voir
+// docs/PIECE.md, cotes estimees d'apres photo).
 //
 // Une unite = un metre. Origine : le coin interieur du sol entre le mur de la
 // porte et le mur du cote du poste de travail (voir DECISIONS.md, S1).
@@ -16,8 +19,9 @@
 #include "NKMath/NkMat.h"
 #include "NKRenderer/NkRenderer.h"
 
+#include "NKContainers/Sequential/NkVector.h"
+
 #include <cstddef>
-#include <vector>
 
 using namespace nkentseu;
 using namespace nkentseu::renderer;
@@ -33,6 +37,20 @@ static const float32 PORTE_HAUTEUR = 2.10f;
 static const float32 PORTE_DEPUIS_COIN = 0.86f;  // du coin x = 0 au bord de la porte
 static const float32 EPAISSEUR_MUR = 0.10f;
 
+// ── Le mobilier (jalon 2), estime d'apres photo : voir docs/PIECE.md ──────
+// Le poste de travail, contre le mur de la porte (z = 0), dans le coin x = 0.
+static const float32 POSTE_LONGUEUR = 0.80f;   // le long de X
+static const float32 POSTE_PROFONDEUR = 0.36f; // le long de Z
+static const float32 POSTE_HAUTEUR = 0.82f;    // dessus du plateau
+// Le panneau d'outils : une planche accrochee au-dessus du poste, sur le
+// meme mur. Sa face avant est a z = PANNEAU_FACE.
+static const float32 PANNEAU_X0 = 0.05f;
+static const float32 PANNEAU_X1 = 0.80f;
+static const float32 PANNEAU_Y0 = 1.05f;
+static const float32 PANNEAU_Y1 = 1.70f;
+static const float32 PANNEAU_EPAISSEUR = 0.015f;
+static const float32 PANNEAU_FACE = PANNEAU_EPAISSEUR;
+
 // Tolerance demandee par l'enonce entre la scene et le releve.
 static const float32 TOLERANCE = 0.02f;
 
@@ -46,14 +64,15 @@ struct Bloc {
     bool plafond;  // vrai pour le plafond, qu'on peut masquer (touche P)
 };
 
-// Tous les blocs de l'atelier vide : sol, quatre murs (le mur de la porte en
-// trois morceaux autour de l'ouverture), plafond, sol exterieur devant la
-// porte et un metre virtuel de 1 m pose au pied du mur du fond.
-std::vector<Bloc> ConstruireAtelier();
+// Tous les blocs de l'atelier : sol, quatre murs (le mur de la porte en trois
+// morceaux autour de l'ouverture), plafond, sol exterieur devant la porte, un
+// metre virtuel de 1 m pose au pied du mur du fond, et (jalon 2) le poste de
+// travail et la planche du panneau d'outils.
+NkVector<Bloc> ConstruireAtelier();
 
 // Relit les cotes INTERIEURES sur les blocs eux-memes (faces des murs, du sol,
 // du plafond, bords de l'ouverture) et les compare au releve, a 2 cm pres.
 // Ecrit un compte rendu d'une ligne dans rapport. Rend vrai si tout est bon.
-bool VerifierCotes(const std::vector<Bloc> &blocs, char *rapport, size_t tailleRapport);
+bool VerifierCotes(const NkVector<Bloc> &blocs, char *rapport, size_t tailleRapport);
 
 }  // namespace atelier

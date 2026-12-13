@@ -1,8 +1,9 @@
-// Piece.cpp — module src/piece : construction et verification de l'atelier vide.
+// Piece.cpp — module src/piece : construction et verification de l'atelier.
 
 #include "Piece.h"
 
-#include <cmath>
+#include "NKMath/NkFunctions.h"
+
 #include <cstdio>
 #include <cstring>
 
@@ -18,6 +19,9 @@ const NkVec3f COULEUR_DEHORS = {0.25f, 0.24f, 0.23f};    // sol de la rue
 const NkVec3f COULEUR_METRE = {0.95f, 0.80f, 0.10f};     // ruban jaune
 const NkVec3f COULEUR_GRADUATION = {0.10f, 0.10f, 0.10f};
 const NkVec3f COULEUR_REPERE = {0.85f, 0.10f, 0.10f};    // 0, 50 cm, 1 m
+const NkVec3f COULEUR_PLATEAU = {0.55f, 0.40f, 0.26f};   // bois du poste
+const NkVec3f COULEUR_PIED = {0.30f, 0.30f, 0.32f};
+const NkVec3f COULEUR_PANNEAU = {0.85f, 0.82f, 0.74f};   // planche claire
 
 // Un bloc donne par ses deux coins opposes : plus sur pour ne pas se tromper
 // de demi-epaisseur que par centre et taille.
@@ -31,10 +35,10 @@ Bloc Entre(const char *nom, NkVec3f mini, NkVec3f maxi, NkVec3f couleur, bool pl
     return b;
 }
 
-const Bloc *Trouver(const std::vector<Bloc> &blocs, const char *nom) {
-    for (const Bloc &b : blocs) {
-        if (std::strcmp(b.nom, nom) == 0) {
-            return &b;
+const Bloc *Trouver(const NkVector<Bloc> &blocs, const char *nom) {
+    for (usize i = 0; i < blocs.Size(); ++i) {
+        if (std::strcmp(blocs[i].nom, nom) == 0) {
+            return &blocs[i];
         }
     }
     return nullptr;
@@ -54,7 +58,7 @@ float32 Max(const Bloc &b, int axe) {
 
 }  // namespace
 
-std::vector<Bloc> ConstruireAtelier() {
+NkVector<Bloc> ConstruireAtelier() {
     const float32 L = LONGUEUR;
     const float32 W = LARGEUR;
     const float32 H = HAUTEUR;
@@ -62,42 +66,60 @@ std::vector<Bloc> ConstruireAtelier() {
     const float32 p0 = PORTE_DEPUIS_COIN;
     const float32 p1 = PORTE_DEPUIS_COIN + PORTE_LARGEUR;
 
-    std::vector<Bloc> blocs;
-    blocs.reserve(32);
+    NkVector<Bloc> blocs;
+    blocs.Reserve(40);
 
     // Sol et plafond deborderont sous les murs : pas de fente dans les coins.
-    blocs.push_back(Entre("sol", {-e, -e, -e}, {L + e, 0.f, W + e}, COULEUR_SOL));
-    blocs.push_back(Entre("plafond", {-e, H, -e}, {L + e, H + e, W + e}, COULEUR_PLAFOND, true));
+    blocs.PushBack(Entre("sol", {-e, -e, -e}, {L + e, 0.f, W + e}, COULEUR_SOL));
+    blocs.PushBack(Entre("plafond", {-e, H, -e}, {L + e, H + e, W + e}, COULEUR_PLAFOND, true));
 
     // Murs lateraux et mur du fond, poses a l'exterieur des cotes.
-    blocs.push_back(Entre("mur cote poste", {-e, 0.f, 0.f}, {0.f, H, W}, COULEUR_MUR));
-    blocs.push_back(Entre("mur oppose", {L, 0.f, 0.f}, {L + e, H, W}, COULEUR_MUR));
-    blocs.push_back(Entre("mur du fond", {-e, 0.f, W}, {L + e, H, W + e}, COULEUR_FOND));
+    blocs.PushBack(Entre("mur cote poste", {-e, 0.f, 0.f}, {0.f, H, W}, COULEUR_MUR));
+    blocs.PushBack(Entre("mur oppose", {L, 0.f, 0.f}, {L + e, H, W}, COULEUR_MUR));
+    blocs.PushBack(Entre("mur du fond", {-e, 0.f, W}, {L + e, H, W + e}, COULEUR_FOND));
 
     // Le mur de la porte en trois morceaux : a gauche, a droite, le linteau.
-    blocs.push_back(Entre("porte, mur gauche", {-e, 0.f, -e}, {p0, H, 0.f}, COULEUR_MUR));
-    blocs.push_back(Entre("porte, mur droit", {p1, 0.f, -e}, {L + e, H, 0.f}, COULEUR_MUR));
-    blocs.push_back(Entre("linteau", {p0, PORTE_HAUTEUR, -e}, {p1, H, 0.f}, COULEUR_MUR));
+    blocs.PushBack(Entre("porte, mur gauche", {-e, 0.f, -e}, {p0, H, 0.f}, COULEUR_MUR));
+    blocs.PushBack(Entre("porte, mur droit", {p1, 0.f, -e}, {L + e, H, 0.f}, COULEUR_MUR));
+    blocs.PushBack(Entre("linteau", {p0, PORTE_HAUTEUR, -e}, {p1, H, 0.f}, COULEUR_MUR));
 
     // Devant la porte : un bout de rue, pour ne pas voir le vide.
-    blocs.push_back(Entre("dehors", {-1.f, -0.12f, -2.5f}, {L + 1.f, -0.02f, -e}, COULEUR_DEHORS));
+    blocs.PushBack(Entre("dehors", {-1.f, -0.12f, -2.5f}, {L + 1.f, -0.02f, -e}, COULEUR_DEHORS));
 
     // Le metre virtuel : 1 m de ruban au pied du mur du fond, une graduation
     // tous les 10 cm, en rouge a 0, 50 cm et 1 m.
     const float32 zMetre = W - 0.05f;
-    blocs.push_back(Entre("metre", {0.f, 0.f, zMetre - 0.013f}, {1.f, 0.004f, zMetre + 0.013f}, COULEUR_METRE));
+    blocs.PushBack(Entre("metre", {0.f, 0.f, zMetre - 0.013f}, {1.f, 0.004f, zMetre + 0.013f}, COULEUR_METRE));
     for (int i = 0; i <= 10; ++i) {
         const float32 x = 0.1f * (float32)i;
         const bool repere = (i == 0 || i == 5 || i == 10);
         const float32 demi = repere ? 0.004f : 0.002f;
-        blocs.push_back(Entre("graduation", {x - demi, 0.004f, zMetre - 0.013f},
+        blocs.PushBack(Entre("graduation", {x - demi, 0.004f, zMetre - 0.013f},
                               {x + demi, repere ? 0.012f : 0.008f, zMetre + 0.013f},
                               repere ? COULEUR_REPERE : COULEUR_GRADUATION));
     }
+    // Le poste de travail (jalon 2) : un plateau de 3 cm et quatre pieds.
+    const float32 pl = POSTE_LONGUEUR;
+    const float32 pp = POSTE_PROFONDEUR;
+    const float32 ph = POSTE_HAUTEUR;
+    blocs.PushBack(Entre("poste, plateau", {0.f, ph - 0.03f, 0.f}, {pl, ph, pp}, COULEUR_PLATEAU));
+    const float32 pied = 0.04f;
+    const float32 xs[2] = {0.02f, pl - 0.02f - pied};
+    const float32 zs[2] = {0.02f, pp - 0.02f - pied};
+    for (int i = 0; i < 2; ++i) {
+        for (int j = 0; j < 2; ++j) {
+            blocs.PushBack(Entre("poste, pied", {xs[i], 0.f, zs[j]}, {xs[i] + pied, ph - 0.03f, zs[j] + pied},
+                                 COULEUR_PIED));
+        }
+    }
+
+    // La planche du panneau d'outils, contre le mur de la porte.
+    blocs.PushBack(Entre("panneau", {PANNEAU_X0, PANNEAU_Y0, 0.f}, {PANNEAU_X1, PANNEAU_Y1, PANNEAU_FACE},
+                         COULEUR_PANNEAU));
     return blocs;
 }
 
-bool VerifierCotes(const std::vector<Bloc> &blocs, char *rapport, size_t tailleRapport) {
+bool VerifierCotes(const NkVector<Bloc> &blocs, char *rapport, size_t tailleRapport) {
     const Bloc *sol = Trouver(blocs, "sol");
     const Bloc *plafond = Trouver(blocs, "plafond");
     const Bloc *murPoste = Trouver(blocs, "mur cote poste");
@@ -118,13 +140,13 @@ bool VerifierCotes(const std::vector<Bloc> &blocs, char *rapport, size_t tailleR
     const float32 porteLargeur = Min(*porteDroit, 0) - Max(*porteGauche, 0);
     const float32 porteHauteur = Min(*linteau, 1) - Max(*sol, 1);
     const float32 porteCoin = Max(*porteGauche, 0) - Max(*murPoste, 0);
-    const float32 diagonale = std::sqrt(longueur * longueur + largeur * largeur);
+    const float32 diagonale = math::NkSqrt(longueur * longueur + largeur * largeur);
 
-    const bool ok = std::fabs(longueur - LONGUEUR) <= TOLERANCE && std::fabs(largeur - LARGEUR) <= TOLERANCE &&
-                    std::fabs(hauteur - HAUTEUR) <= TOLERANCE &&
-                    std::fabs(porteLargeur - PORTE_LARGEUR) <= TOLERANCE &&
-                    std::fabs(porteHauteur - PORTE_HAUTEUR) <= TOLERANCE &&
-                    std::fabs(porteCoin - PORTE_DEPUIS_COIN) <= TOLERANCE;
+    const bool ok = math::NkAbs(longueur - LONGUEUR) <= TOLERANCE && math::NkAbs(largeur - LARGEUR) <= TOLERANCE &&
+                    math::NkAbs(hauteur - HAUTEUR) <= TOLERANCE &&
+                    math::NkAbs(porteLargeur - PORTE_LARGEUR) <= TOLERANCE &&
+                    math::NkAbs(porteHauteur - PORTE_HAUTEUR) <= TOLERANCE &&
+                    math::NkAbs(porteCoin - PORTE_DEPUIS_COIN) <= TOLERANCE;
 
     std::snprintf(rapport, tailleRapport,
                   "cotes %s : interieur %.3f x %.3f x %.3f m, diagonale %.3f m, porte %.3f x %.3f m a %.3f m du coin",
