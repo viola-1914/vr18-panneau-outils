@@ -1,5 +1,17 @@
-// main.cpp — VR-18, jalon 2 : le panneau d'outils dans la boucle NKXR.
+// main.cpp — VR-18, jalon 3 : le panneau d'outils dans la boucle NKXR,
+// avec le tableau des consignes et les sons places.
 //
+// Jalon 3 (semaine du 14 au 20 dec.) :
+//   - un tableau lisible dans l'espace, au-dessus du panneau, dit a la
+//     personne servie quoi faire (src/interface/Tableau.*, Textes.*,
+//     Police.*). Il remplace le message du titre de la fenetre, qui reste
+//     en double pour le test ;
+//   - trois sons places, avec NKAudio (src/interface/Sons.*) : le refus a la
+//     silhouette, le tintement du rangement, le souffle de la station a air
+//     chaud. L'auditeur suit la tete a chaque image ;
+//   - l'outil saisi de loin vient dans la main (src/interaction/Saisie.*).
+//
+// Jalon 2 :
 // Ce qui change depuis le jalon 1 : la tete, les deux yeux et les mains
 // viennent maintenant de NKXR (backend SIMULATEUR, celui que l'enonce
 // demande pour travailler sans casque), avec la boucle complete du cours :
@@ -82,6 +94,9 @@
 #include "piece/Outils.h"
 #include "interaction/Saisie.h"
 #include "interaction/Deplacement.h"
+#include "interface/Tableau.h"
+#include "interface/Textes.h"
+#include "interface/Sons.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -274,10 +289,17 @@ struct Scene {
     NkVec3f finVisee;
     bool viseeGaucheValide = false;
     NkVec3f origineViseeGauche;
+    const ihm::Tableau *tableau = nullptr;
 };
 
-void SoumettreScene(NkRender3D *r3d, NkMeshSystem *maillages, const atelier::ModelesOutils &modeles, const Scene &s) {
+void SoumettreScene(NkRender3D *r3d, NkMeshSystem *maillages, const atelier::ModelesOutils &modeles,
+                    ihm::MaillagesTableau &texte, const Scene &s) {
     const NkMeshHandle cube = maillages->GetCube();
+
+    // Le tableau des consignes, au-dessus du panneau.
+    if (s.tableau != nullptr) {
+        s.tableau->Soumettre(r3d, maillages, texte, cube);
+    }
 
     // L'atelier et le mobilier.
     for (usize i = 0; i < s.blocs->Size(); ++i) {
@@ -362,6 +384,47 @@ void SoumettreScene(NkRender3D *r3d, NkMeshSystem *maillages, const atelier::Mod
     }
 }
 
+// Ce que le tableau doit dire en ce moment. Un message (refus, rangement,
+// inventaire...) reste affiche DUREE_MESSAGE secondes ; sinon, le tableau
+// suit ce que fait la personne : rien en main, un outil en main, un outil
+// devant sa place, tout range.
+struct MessageTableau {
+    ihm::Situation situation = ihm::Situation::ACCUEIL;
+    int outil = -1;      // l'outil dont on parle (nom a la place de {OUTIL})
+    float32 reste = 0.f; // secondes d'affichage restantes
+    int absents[atelier::NOMBRE_OUTILS];
+    int nombreAbsents = 0;
+};
+
+void ComposerTableau(const ihm::Textes &textes, const MessageTableau &msg, const interaction::Saisie &saisie,
+                     ihm::TexteTableau &t) {
+    int ranges = 0;
+    for (int i = 0; i < atelier::NOMBRE_OUTILS; ++i) {
+        ranges += (saisie.EtatDe(i) == interaction::Etat::RANGE) ? 1 : 0;
+    }
+    const int total = atelier::NOMBRE_OUTILS;
+    if (msg.reste > 0.f) {
+        if (msg.situation == ihm::Situation::INVENTAIRE) {
+            const char *noms[atelier::NOMBRE_OUTILS];
+            for (int k = 0; k < msg.nombreAbsents; ++k) {
+                noms[k] = atelier::Outil(msg.absents[k]).nom;
+            }
+            textes.ComposerInventaire(noms, msg.nombreAbsents, ranges, total, t);
+        } else {
+            textes.Composer(msg.situation, msg.outil >= 0 ? atelier::Outil(msg.outil).nom : "", ranges, total, t);
+        }
+        return;
+    }
+    const int tenu = saisie.Tenu();
+    if (tenu >= 0) {
+        const bool devantSaPlace = (saisie.SilhouetteProche() == tenu);
+        textes.Composer(devantSaPlace ? ihm::Situation::PLACE : ihm::Situation::TENU, atelier::Outil(tenu).nom,
+                        ranges, total, t);
+    } else {
+        textes.Composer(ranges == total ? ihm::Situation::FINI : ihm::Situation::ACCUEIL, "", ranges, total, t);
+    }
+}
+
 }  // namespace
 
 int nkmain(const NkEntryState &) {
@@ -375,6 +438,25 @@ int nkmain(const NkEntryState &) {
     const bool cotesOk = atelier::VerifierCotes(blocs, rapportCotes, sizeof(rapportCotes));
     logger.Info("[VR18] {0}", rapportCotes);
     sortie.Ligne(rapportCotes);
+
+    // Les textes du tableau : ceux du programme, reecrits par le fichier s'il existe.
+    ihm::Textes textes;
+    {
+        NkFile fichierTextes;
+        if (fichierTextes.Open("interface/textes_panneau.txt", NkFileMode::NK_READ)) {
+            const NkVector<NkString> lignesTextes = fichierTextes.ReadLines();
+            for (usize i = 0; i < lignesTextes.Size(); ++i) {
+                textes.LireLigne(lignesTextes[i].CStr());
+            }
+            fichierTextes.Close();
+            std::snprintf(ligne, sizeof(ligne), "textes : interface/textes_panneau.txt, %d lus, %d inconnus, %d coupes",
+                          textes.Lues(), textes.Inconnues(), textes.TropLongues());
+        } else {
+            std::snprintf(ligne, sizeof(ligne), "textes : ceux du programme (pas de interface/textes_panneau.txt)");
+        }
+        logger.Info("[VR18] {0}", ligne);
+        sortie.Ligne(ligne);
+    }
 
     const bool sansAttente = EnvVrai("NK_VK_MAILBOX");
     const char *envExit = std::getenv("MASALLE_EXIT");
@@ -478,6 +560,15 @@ int nkmain(const NkEntryState &) {
         return 4;
     }
 
+    // ── Le son : NKAudio, trois sons places ──
+    ihm::Sons sons;
+    {
+        char rapportSon[160];
+        sons.Demarrer(rapportSon, sizeof(rapportSon));
+        logger.Info("[VR18] {0}", rapportSon);
+        sortie.Ligne(rapportSon);
+    }
+
     // ── Deux cibles hors ecran et deux renderers, un par oeil ──
     NkOffscreenTarget *cibles[nkxr::NK_XR_EYE_COUNT] = {nullptr, nullptr};
     NkRenderer *oeil[nkxr::NK_XR_EYE_COUNT] = {nullptr, nullptr};
@@ -488,6 +579,17 @@ int nkmain(const NkEntryState &) {
     bool retourner = true;  // touche F
     atelier::ModelesOutils modeles[nkxr::NK_XR_EYE_COUNT];
     int outilsCharges = 0;
+    // Le tableau des consignes : un texte, un jeu de maillages par renderer.
+    ihm::Tableau tableau;
+    ihm::MaillagesTableau texteTableau[nkxr::NK_XR_EYE_COUNT];
+    bool tableauOk = false;
+    {
+        ihm::TexteTableau t0;
+        MessageTableau m0;
+        interaction::Saisie s0;
+        ComposerTableau(textes, m0, s0, t0);
+        tableau.Ecrire(t0);
+    }
     char rapportOutils[256];
     if (mono) {
         // Le temoin : l'ecran dessine lui-meme, il charge donc les outils.
@@ -495,6 +597,7 @@ int nkmain(const NkEntryState &) {
                                                 sizeof(rapportOutils));
         logger.Info("[VR18] {0}", rapportOutils);
         sortie.Ligne(rapportOutils);
+        tableauOk = tableau.Creer(ecran->GetMeshSystem(), texteTableau[0]);
     } else {
         NkOffscreenDesc od;
         od.width = LARGEUR_OEIL;
@@ -534,6 +637,9 @@ int nkmain(const NkEntryState &) {
                 logger.Info("[VR18] {0}", rapportOutils);
                 sortie.Ligne(rapportOutils);
             }
+            // Le tableau des consignes : ses deux maillages de texte, dans ce renderer.
+            const bool ok = tableau.Creer(oeil[e]->GetMeshSystem(), texteTableau[e]);
+            tableauOk = (e == 0) ? ok : (tableauOk && ok);
 
             nkxr::NkXrSwapchainDesc scDesc;
             scDesc.width = LARGEUR_OEIL;
@@ -593,6 +699,13 @@ int nkmain(const NkEntryState &) {
     float32 tempsMessage = 2.f * DUREE_MESSAGE;
     int refus = 0;
     int rangements = 0;
+    MessageTableau messageTableau;
+    // La lisibilite du tableau (chapitre 14, exercice 1), en pixels d'oeil.
+    float32 pixelsDepart = -1.f;
+    float32 distanceDepart = 0.f;
+    float32 pixelsMin = 1e9f;
+    float32 pixelsMax = 0.f;
+    int changementsTableau = 0;
 
     bool enMarche = true;
     NkEventSystem &evenements = NkEvents();
@@ -709,6 +822,9 @@ int nkmain(const NkEntryState &) {
             if (deplacement.Annules() != annulesAvant) {
                 std::snprintf(message, sizeof(message), "Teleportation annulee : vise le sol de l'atelier.");
                 tempsMessage = DUREE_MESSAGE;
+                messageTableau.situation = ihm::Situation::ANNULE;
+                messageTableau.outil = -1;
+                messageTableau.reste = DUREE_MESSAGE;
             }
         }
 
@@ -719,6 +835,7 @@ int nkmain(const NkEntryState &) {
         scene.avecPlafond = avecPlafond;
         scene.saisie = &saisie;
         scene.deplacement = &deplacement;
+        scene.tableau = tableauOk ? &tableau : nullptr;
 
         nkxr::NkXrPose suivi;
         scene.paumeValide[1] = xr->LocateActionPose(actPaume, stage, t, suivi);
@@ -755,6 +872,14 @@ int nkmain(const NkEntryState &) {
             std::snprintf(message, sizeof(message), "Refuse : la place du %s n'est pas ici.",
                           atelier::Outil(ev.refuse).nom);
             tempsMessage = DUREE_MESSAGE;
+            // Le tableau dit A QUI est cette forme ; le son part de la forme.
+            const int forme = saisie.SilhouetteProche();
+            messageTableau.situation = ihm::Situation::REFUS;
+            messageTableau.outil = forme;
+            messageTableau.reste = DUREE_MESSAGE;
+            if (forme >= 0) {
+                sons.Refus(atelier::PoseRangee(forme).position);
+            }
             logger.Info("[VR18] refus : {0} presente a la mauvaise silhouette", atelier::Outil(ev.refuse).nom);
         }
         if (ev.range >= 0) {
@@ -762,6 +887,10 @@ int nkmain(const NkEntryState &) {
             xr->ApplyHaptic(actVibrer, 0.5f, 0.05f);
             std::snprintf(message, sizeof(message), "%s : a sa place.", atelier::Outil(ev.range).nom);
             tempsMessage = DUREE_MESSAGE;
+            messageTableau.situation = ihm::Situation::RANGE;
+            messageTableau.outil = ev.range;
+            messageTableau.reste = 0.5f * DUREE_MESSAGE;
+            sons.Range(atelier::PoseRangee(ev.range).position);
         }
         if (demandeInventaire) {
             demandeInventaire = false;
@@ -776,14 +905,53 @@ int nkmain(const NkEntryState &) {
             tempsMessage = 2.f * DUREE_MESSAGE;
             logger.Info("[VR18] {0}", message);
             std::snprintf(inventaireFin, sizeof(inventaireFin), "%s", message);
+            messageTableau.situation = ihm::Situation::INVENTAIRE;
+            messageTableau.nombreAbsents = n;
+            for (int k = 0; k < n; ++k) {
+                messageTableau.absents[k] = manquants[k];
+            }
+            messageTableau.reste = 2.f * DUREE_MESSAGE;
         }
         if (demandeNouvelleJournee) {
             demandeNouvelleJournee = false;
             saisie.Reinitialiser();
             std::snprintf(message, sizeof(message), "Nouvelle journee : les outils sont sur le poste.");
             tempsMessage = DUREE_MESSAGE;
+            messageTableau.reste = 0.f;
         }
         tempsMessage -= dt;
+        messageTableau.reste -= dt;
+
+        // ── Le tableau des consignes : son texte, et sa lisibilite d'ici ──
+        {
+            ihm::TexteTableau t;
+            ComposerTableau(textes, messageTableau, saisie, t);
+            if (tableau.Ecrire(t)) {
+                ++changementsTableau;
+            }
+            if (vuesOk) {
+                nkxr::NkXrPose tete;
+                tete.position = teteSuivi;
+                tete.orientation = vues[0].orientation;
+                const nkxr::NkXrPose teteMonde = plateforme.VersMonde(tete);
+                const float32 distance = (ihm::CentreTableau() - teteMonde.position).Len();
+                // Le champ vertical de l'image : celui de l'oeil, ou 70 degres pour le temoin.
+                const float32 champ = mono ? 70.f * math::NK_PI_F / 180.f : (vues[0].fov.angleUp - vues[0].fov.angleDown);
+                const float32 px = ihm::PixelsLettre(distance, champ, mono ? H : HAUTEUR_OEIL);
+                if (pixelsDepart < 0.f) {
+                    pixelsDepart = px;
+                    distanceDepart = distance;
+                }
+                pixelsMin = math::NkMin(pixelsMin, px);
+                pixelsMax = math::NkMax(pixelsMax, px);
+
+                // ── Le son : l'auditeur est la tete (position, avant ET haut) ──
+                sons.Ecouteur(teteMonde.position, nkxr::NkXrForward(teteMonde.orientation),
+                              nkxr::NkXrUp(teteMonde.orientation));
+            }
+            // Le souffle part de la station a air chaud, ou qu'elle soit.
+            sons.Souffle(saisie.Pose(0).position);
+        }
 
         // ── Le titre de la fenetre : l'etat, puis le message ou l'aide ──
         // (pas de texte dans l'image : voir l'en-tete, Render2D)
@@ -813,7 +981,7 @@ int nkmain(const NkEntryState &) {
             tete.orientation = vues[0].orientation;
             NkRender3D *r3d = ecran->GetRender3D();
             CommencerScene(r3d, CameraTete(plateforme.VersMonde(tete), (float32)W / (float32)H), fondu);
-            SoumettreScene(r3d, ecran->GetMeshSystem(), modeles[0], scene);
+            SoumettreScene(r3d, ecran->GetMeshSystem(), modeles[0], texteTableau[0], scene);
             ecran->Present();
             ecran->EndFrame();
         } else if (etatImage.shouldRender && vuesOk && !mono && ecran->BeginFrame()) {
@@ -829,7 +997,7 @@ int nkmain(const NkEntryState &) {
                     mc->Upload();
                 }
                 CommencerScene(r3d, CameraOeil(plateforme.VersMonde(oeilSuivi[e]), vues[e].fov), fondu);
-                SoumettreScene(r3d, r->GetMeshSystem(), modeles[e], scene);
+                SoumettreScene(r3d, r->GetMeshSystem(), modeles[e], texteTableau[e], scene);
                 if (auto *graphe = r->GetRenderGraph()) {
                     graphe->Execute(cmd);
                 }
@@ -904,6 +1072,19 @@ int nkmain(const NkEntryState &) {
     sortie.Ligne(ligne);
     std::snprintf(ligne, sizeof(ligne), "dernier_inventaire=%s", inventaireFin);
     sortie.Ligne(ligne);
+    if (pixelsDepart >= 0.f) {
+        std::snprintf(ligne, sizeof(ligne),
+                      "tableau=%s, lettre %.0f mm ; au depart a %.2f m : %.1f px (seuil du cours : 20 px) ; "
+                      "pendant l'essai : de %.1f a %.1f px ; %d changements de texte",
+                      tableauOk ? "affiche" : "ECHEC", ihm::HAUTEUR_LETTRE * 1000.f, distanceDepart, pixelsDepart,
+                      pixelsMin, pixelsMax, changementsTableau);
+    } else {
+        std::snprintf(ligne, sizeof(ligne), "tableau=%s, lettre %.0f mm ; aucune vue (pas de mesure)",
+                      tableauOk ? "affiche" : "ECHEC", ihm::HAUTEUR_LETTRE * 1000.f);
+    }
+    sortie.Ligne(ligne);
+    std::snprintf(ligne, sizeof(ligne), "sons_joues=%d (%s)", sons.Joues(), sons.Actif() ? "son actif" : "son coupe");
+    sortie.Ligne(ligne);
     std::snprintf(ligne, sizeof(ligne), "intervalles=%d", (int)intervalles.Size());
     sortie.Ligne(ligne);
     if (intervalles.Size() > 0) {
@@ -955,13 +1136,18 @@ int nkmain(const NkEntryState &) {
     if (paire != nullptr) {
         ecran->DestroyOffscreen(paire);
     }
+    sons.Arreter();
     nkxr::NkXrSession::Destroy(xr);
     NkRenderer::Destroy(ecran);
     NkDeviceFactory::Destroy(device);
     window.Close();
-    // 6 : les cotes ne sont pas celles du releve ; 7 : un outil n'a pas pu etre charge.
+    // 6 : les cotes ne sont pas celles du releve ; 7 : un outil n'a pas pu etre
+    // charge ; 8 : le tableau des consignes n'a pas pu etre cree.
     if (!cotesOk) {
         return 6;
     }
-    return outilsCharges == atelier::NOMBRE_OUTILS ? 0 : 7;
+    if (outilsCharges != atelier::NOMBRE_OUTILS) {
+        return 7;
+    }
+    return tableauOk ? 0 : 8;
 }

@@ -1,0 +1,55 @@
+# textes_panneau.txt — les textes du tableau des consignes (VR-18, jalon 3).
+#
+# Une ligne par texte : la cle, le signe =, puis le texte. 20 lettres au plus
+# par ligne du tableau. Les accents sont retires a l'affichage (la police n'en
+# a pas). {OUTIL} devient le nom de l'outil concerne, {N} un nombre, {TOTAL} 5.
+# Une ligne absente ou effacee garde le texte du programme (src/interface/Textes.cpp).
+# Apres une modification, relancer lancer.ps1 : la ligne « textes : » de
+# mesures_sortie.txt dit combien de textes ont ete lus, et combien sont trop longs.
+
+# Rien en main.
+accueil.0 = Range tes outils
+accueil.1 = 1 Prends un outil
+accueil.2 = 2 Porte-le a sa
+accueil.3 =   forme dessinee
+
+# Un outil en main.
+tenu.0 = Tu tiens :
+tenu.1 = {OUTIL}
+tenu.2 = Porte-le a sa forme
+tenu.3 = puis lache le clic
+
+# Un outil en main, devant sa propre forme.
+place.0 = C'est sa place :
+place.1 = {OUTIL}
+place.2 = Lache maintenant
+
+# Un outil presente a la forme d'un autre : {OUTIL} est l'outil a qui est la forme.
+refus.0 = Pas ici !
+refus.1 = Cette forme est
+refus.2 = celle de :
+refus.3 = {OUTIL}
+
+# Un outil vient d'etre range.
+range.0 = {OUTIL}
+range.1 = est a sa place
+range.3 = Prends le suivant
+
+# Les cinq outils sont ranges.
+fini.0 = Tout est range
+fini.1 = Bravo !
+fini.3 = I : bilan du soir
+
+# Le bilan du soir (touche I) : {N} est le nombre d'outils absents.
+inventaire.0 = Il manque {N} :
+complet.0 = Bilan du soir
+complet.1 = Rien ne manque
+complet.3 = Bonne soiree
+
+# Une teleportation annulee.
+annule.0 = Deplacement annule
+annule.1 = Vise le sol
+annule.2 = de l'atelier
+
+# La derniere ligne, toujours affichee.
+statut = Ranges {N}/{TOTAL}   I:bilan

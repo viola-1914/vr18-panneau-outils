@@ -1,5 +1,5 @@
-# PanneauOutils - VR-18 : le panneau d'outils d'un atelier de reparation (jalon 2 :
-# cinq outils charges depuis src/assets/outils, saisis, poses, deplacement).
+# PanneauOutils - VR-18 : le panneau d'outils d'un atelier de reparation (jalon 3 :
+# cinq outils saisis et poses, deplacement, tableau des consignes, sons places).
 #
 # Le moteur vient du kit R3D 1.1.0 (NKXR, NKRenderer, NKRHI, NKAudio dans un
 # seul kit), pose a cote de ce fichier dans Kits/R3D/R3D.jenga. Le kit reste
@@ -18,5 +18,5 @@ with workspace("PanneauOutilsWks"):
         windowedapp()           # application a fenetre : pas de console derriere
         language("C++")
         cppdialect("C++17")
-        files(["main.cpp", "piece/**.cpp", "interaction/**.cpp"])
+        files(["main.cpp", "piece/**.cpp", "interaction/**.cpp", "interface/**.cpp"])
         user3d()                # en-tetes, bibliotheques, nuanceurs copies a cote de l'exe
