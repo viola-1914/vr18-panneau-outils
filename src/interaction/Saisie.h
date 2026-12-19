@@ -18,6 +18,14 @@
 //   - lache ailleurs, il descend se poser a plat sur le poste ou le sol.
 // Tous les mouvements passent par le pas de temps borne de la boucle
 // (chapitre 13, exercice 4).
+//
+// Semaine 3 : un outil saisi DE LOIN (au rayon) vient dans la main. Au
+// jalon 2, il gardait sa distance (l'attache exacte du chapitre 9), et il
+// etait presque impossible de l'amener a 10 cm de sa silhouette. Maintenant,
+// l'attache part de l'ecart exact (aucun saut a la saisie), puis glisse vers
+// la paume en DUREE_ATTRACTION secondes, avec un depart et une arrivee doux
+// (smoothstep) : l'outil vole vers la main sans saut, ni au depart ni a
+// l'arrivee.
 
 #pragma once
 
@@ -33,6 +41,8 @@ static const float32 RAYON_AIMANT = 0.10f;   // zone d'aimantation d'une silhoue
 static const float32 POIDS_AIMANT_MAX = 0.6f;
 static const float32 TAU_RANGEMENT = 0.06f;  // secondes : glisse vers la place
 static const float32 TAU_RETOUR = 0.10f;     // secondes : retour, ou pose a plat
+static const float32 DUREE_ATTRACTION = 0.30f; // secondes : l'outil saisi de loin vient dans la main
+static const float32 DEVANT_PAUME = 0.05f;   // metres : ou l'outil se tient, devant la paume
 
 enum class Etat { LIBRE, TENU, VERS_SA_PLACE, RANGE, RETOUR, DESCEND };
 
@@ -72,6 +82,8 @@ class Saisie {
     bool Refuse() const { return mRefuse; }
     // Outil vise par le rayon (pour le surligner), -1 sinon.
     int Vise() const { return mVise; }
+    // L'outil tenu vient-il encore vers la main (saisi de loin) ?
+    bool Attire() const { return mAttire; }
 
     // Inventaire de fin de journee : les outils qui ne sont pas a leur place.
     // Ecrit leurs indices dans manquants (taille NOMBRE_OUTILS), rend leur
@@ -90,6 +102,10 @@ class Saisie {
 
     int mTenu = -1;
     xr::NkXrPose mAttache;
+    xr::NkXrPose mAttacheDepart;  // l'ecart exact au moment de la saisie
+    xr::NkXrPose mAttacheCible;   // dans la main : devant la paume, meme orientation
+    bool mAttire = false;
+    float32 mProgres = 0.f;       // de 0 a 1 pendant DUREE_ATTRACTION
     xr::NkXrPose mAvantSaisie;
     bool mAvantSaisieRange = false;
     int mSilhouetteProche = -1;

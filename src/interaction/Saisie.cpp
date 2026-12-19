@@ -99,6 +99,7 @@ void Saisie::Reinitialiser() {
     mRefuse = false;
     mVise = -1;
     mFermeeAvant = false;
+    mAttire = false;
 }
 
 int Saisie::Candidat(const EntreesMain &main) const {
@@ -132,6 +133,7 @@ int Saisie::Candidat(const EntreesMain &main) const {
 void Saisie::Lacher(Evenements &ev) {
     const int i = mTenu;
     mTenu = -1;
+    mAttire = false;
     if (mSilhouetteProche == i) {
         // Dans SA zone : il glisse a sa place exacte.
         mEtat[i] = Etat::VERS_SA_PLACE;
@@ -178,6 +180,14 @@ Evenements Saisie::MettreAJour(const EntreesMain &main) {
         mTenu = i;
         // L'attache : l'outil reste exactement ou il est par rapport a la main.
         mAttache = main.paume.Inverted() * mPose[i];
+        // Saisi de loin : l'outil viendra dans la main, en gardant son
+        // orientation par rapport a elle.
+        const float32 ecart = DistanceBoite(BoiteMonde(i, mPose[i]), main.paume.position);
+        mAttire = ecart > RAYON_PAUME;
+        mAttacheDepart = mAttache;
+        mAttacheCible = mAttache;
+        mAttacheCible.position = NkVec3f(0.f, 0.f, -DEVANT_PAUME);
+        mProgres = 0.f;
         // On se souvient d'ou il vient, pour le refus.
         mAvantSaisieRange = (mEtat[i] == Etat::RANGE) || (mEtat[i] == Etat::VERS_SA_PLACE) ||
                             (mEtat[i] == Etat::RETOUR && mCibleEstSaPlace[i]);
@@ -189,6 +199,14 @@ Evenements Saisie::MettreAJour(const EntreesMain &main) {
 
     if (mTenu >= 0) {
         const int i = mTenu;
+        if (mAttire) {
+            mProgres = math::NkMin(mProgres + main.dt / DUREE_ATTRACTION, 1.f);
+            mAttache = MelangerPoses(mAttacheDepart, mAttacheCible, Lisse(mProgres));
+            if (mProgres >= 1.f) {
+                mAttache = mAttacheCible;
+                mAttire = false;
+            }
+        }
         if (main.paumeValide) {
             const xr::NkXrPose dansLaMain = main.paume * mAttache;
             // La silhouette la plus proche, dans sa zone.
