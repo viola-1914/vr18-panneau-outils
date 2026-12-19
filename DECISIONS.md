@@ -61,3 +61,51 @@ Au moins une décision par semaine : le problème, deux options, le choix, la ra
 **Le choix.** B.
 
 **La raison.** Avec A, l'outil saute de plusieurs centimètres à l'image du relâchement : c'est exactement ce que le sujet interdit. Avec B, il n'y a aucune marche : à l'entrée dans la zone le poids vaut 0, donc l'outil est là où la main le met, puis il glisse. La saisie elle-même ne saute pas non plus : on garde l'attache = inverse(paume) × outil prise au moment où la main se ferme (chapitre 9, exercice 7). Vérifié par l'assistant sur la logique seule, hors moteur, le 11 déc. (voir `CREDITS.md`) : le plus grand déplacement d'une image pendant l'approche est 2,5 mm quand la main bouge de 1,7 mm par image. À confirmer à l'œil dans le simulateur.
+
+## S3 — 19 déc. 2026 — Écrire les consignes sur un tableau fixé au-dessus du panneau, plutôt que devant les yeux
+
+**Le problème.** Le jalon 3 demande un panneau lisible dans l'espace, qui dit à la personne servie quoi faire : quel outil prendre, où le porter, pourquoi un outil est refusé, et le bilan du soir. Jusqu'ici, ces messages passaient dans le titre de la fenêtre, que la personne ne voit pas avec un casque.
+
+**Option A.** Un texte attaché à la tête, toujours au même endroit de la vue.
+
+**Option B.** Un tableau ancré au monde, contre le mur juste au-dessus du panneau d'outils (x de 0,05 à 0,80 m, y de 1,74 à 2,08 m).
+
+**Le choix.** B.
+
+**La raison.** Le chapitre 14 (exercices 2 et 4) l'a montré : un texte attaché à la tête suit le regard, on ne peut le lire que du coin de l'œil, et il cache ce qu'on regarde, ici les outils. Une consigne qui parle du panneau est une information du lieu : comme une affiche au-dessus d'un établi, elle reste à sa place, on la trouve en levant un peu les yeux, et elle est dans la vue chaque fois qu'on regarde le panneau. La taille vient de l'exercice 1 : une lettre doit couvrir au moins 20 pixels de l'image. Une lettre de 7 points de 6 mm fait 42 mm ; depuis la place de départ (environ 0,8 m), elle couvre environ 3 degrés. Le programme calcule à chaque image combien de pixels cela fait avec le champ réel du simulateur et l'écrit dans `mesures_sortie.txt` (ligne `tableau=`) : c'est ce chiffre, mesuré, qui va dans `MESURES.md`. Le prix : 20 lettres par ligne seulement, d'où des textes courts.
+
+## S3 — 19 déc. 2026 — Dessiner le texte en 3D avec une police à points, plutôt qu'avec le texte 2D du moteur
+
+**Le problème.** Le moteur a un dessin 2D avec du texte (Render2D), mais sur la machine d'Ines il affiche une image fausse depuis le jalon 1 (correctif 4). Le tableau doit pourtant s'afficher chez nous deux.
+
+**Option A.** Écrire avec Render2D dans une image, puis poser cette image sur le tableau.
+
+**Option B.** Dessiner chaque lettre avec de petits rectangles 3D, comme le reste de l'atelier : une police de 5 × 7 points dessinée pour le projet (`src/interface/Police.cpp`), un rectangle par suite de points allumés.
+
+**Le choix.** B.
+
+**La raison.** Le dessin 3D est le seul chemin d'affichage déjà vu juste sur la machine d'Ines. Un texte de 5 lignes de 20 lettres fait au plus quelques centaines de rectangles, rangés dans deux maillages par œil (titre en jaune, le reste en blanc) : deux appels de dessin, et les sommets ne sont refaits que quand le texte change. Le prix : pas d'accents (« RANGÉ » s'écrit « RANGE ») et des lettres carrées. Les textes sont dans un fichier (`src/interface/textes_panneau.txt`), qu'on change sans recompiler.
+
+## S3 — 19 déc. 2026 — Placer les sons là où ils se produisent, plutôt que de jouer un bip dans les deux oreilles
+
+**Le problème.** Le sujet demande un son au panneau quand un outil est présenté à la mauvaise silhouette, et le jalon 3 un son placé dans la pièce.
+
+**Option A.** Jouer les sons sans position, au même volume dans les deux oreilles.
+
+**Option B.** Placer chaque son (NKAudio, mode 3D) : le refus part de la silhouette, le tintement du rangement de la place de l'outil, et le souffle de la station à air chaud de la station elle-même, en boucle et à faible volume. L'auditeur est la tête : sa position, son avant et son haut sont remis à jour à chaque image.
+
+**Le choix.** B.
+
+**La raison.** Un son placé dit où regarder : le refus vient de la forme où l'on a présenté l'outil. Le chapitre 14 donne les réglages : le haut de l'auditeur est donné à chaque image (exercice 7 : sans lui, gauche et droite s'inversent quand on penche la tête), l'atténuation suit la loi inverse avec une distance minimale de 30 cm (exercice 9), pour que le son ne devienne pas trop fort quand on approche l'oreille du panneau. Le souffle de la station sert à vérifier le placement : en tournant la tête, il doit passer d'une oreille à l'autre. Les trois sons sont fabriqués par le programme (`AudioGenerator` de NKAudio), il n'y a donc aucun fichier son à déclarer. Le prix : sans casque audio, sur des haut-parleurs, le placement s'entend mal. À vérifier au casque audio.
+
+## S3 — 19 déc. 2026 — Faire venir dans la main l'outil saisi de loin
+
+**Le problème.** Au test du 13 décembre, aucun outil n'a pu être rangé (0/5) : saisi de loin au rayon, l'outil restait à sa distance, et l'amener à moins de 10 cm de sa silhouette était presque impossible à la souris.
+
+**Option A.** Agrandir la zone d'aimantation (10 cm).
+
+**Option B.** Garder la zone, et faire venir l'outil dans la main après la saisie de loin.
+
+**Le choix.** B.
+
+**La raison.** La zone ne peut pas grandir : les centres des silhouettes sont à 24 cm les uns des autres, et deux zones de plus de 12 cm se toucheraient. L'outil part donc de l'écart exact qu'il avait (aucun saut à la saisie, chapitre 9, exercice 7), puis glisse jusqu'à 5 cm devant la paume en 0,3 s, avec un départ et une arrivée doux. Vérifié hors moteur sur la logique : 5 mm de déplacement à l'image de la saisie, au plus 5,6 cm par image pendant le vol (outil saisi à 85 cm, 72 images par seconde), arrivée exacte. À confirmer en refaisant le test de rangement des cinq outils.

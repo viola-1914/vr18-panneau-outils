@@ -16,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File .\lancer.ps1
 
 Le script vérifie que le kit est en place, lance `jenga build --config Release` (Jenga doit écrire `[kit R3D 1.1.0] charge depuis ...`), puis ouvre `PanneauOutils.exe` (trouvé sous `src\Build\`). Les nuanceurs du moteur sont copiés par le kit à côté de l'exécutable ; l'ancien raccourci `src\Resources` du jalon 1 est retiré par le script.
 
-À la sortie, `src\mesures_sortie.txt` dit si les cotes de la scène correspondent aux cotes du modèle (`cotes OK`, à 2 cm près) et si les cinq outils ont été chargés depuis leurs fichiers (`5/5 charges`). Code de sortie : 0 si tout va bien, 6 si les cotes sont fausses, 7 si un outil n'a pas pu être chargé.
+À la sortie, `src\mesures_sortie.txt` dit si les cotes de la scène correspondent aux cotes du modèle (`cotes OK`, à 2 cm près) et si les cinq outils ont été chargés depuis leurs fichiers (`5/5 charges`). Code de sortie : 0 si tout va bien, 6 si les cotes sont fausses, 7 si un outil n'a pas pu être chargé, 8 si le tableau des consignes n'a pas pu être créé. Le même fichier dit aussi si le son a démarré (`son :`), combien de pixels couvre une lettre du tableau (`tableau=`) et combien de sons ont été joués (`sons_joues=`).
 
 La tête, les deux yeux et les mains viennent de NKXR, sur son **simulateur** (pas besoin de casque). La variable `PANNEAU_API` (`opengl`, `vulkan`, `dx11`, `dx12`) choisit l'interface graphique essayée en premier.
 
@@ -28,7 +28,7 @@ On part debout à 75 cm du panneau, face à lui. Les cinq outils sont posés sur
 |---|---|
 | Souris | tourner la tête |
 | Z Q S D (ou W A S D) | faire un pas (Espace / C : monter, descendre ; Maj : plus vite) |
-| Clic droit tenu | saisir l'outil près de la main droite, ou de loin celui que touche le rayon (il s'éclaire) |
+| Clic droit tenu | saisir l'outil près de la main droite, ou de loin celui que touche le rayon (il s'éclaire) ; saisi de loin, il vient dans la main |
 | Relâcher le clic droit | poser : près de sa silhouette, l'outil s'y range ; devant une autre, il est refusé et revient ; ailleurs, il se pose à plat sur le poste ou le sol |
 | Flèche haut tenue | viser le sol (main gauche) ; marque verte = cible valide |
 | Relâcher la flèche haut | téléportation, avec un court fondu au noir ; cible rouge = annulée |
@@ -42,7 +42,15 @@ On part debout à 75 cm du panneau, face à lui. Les cinq outils sont posés sur
 | F | retourner l'image haut / bas, si elle apparaît à l'envers |
 | Échap | quitter |
 
-L'aide, l'IPD, le nombre d'outils rangés et les messages (refus, inventaire) s'affichent dans le titre de la fenêtre, pas dans l'image : sur la machine d'Ines, le dessin 2D du moteur n'affichait rien de juste (correctif 4 du jalon 1). La fenêtre montre l'œil gauche à gauche et l'œil droit à droite. La silhouette visée devient verte si c'est la bonne, rouge si ce n'est pas la place de l'outil tenu.
+### Le tableau des consignes et les sons (jalon 3)
+
+Au-dessus du panneau, un tableau sombre à cadre orange dit à la personne quoi faire : quoi prendre, où le porter, quand lâcher, à qui est la forme qui refuse, puis le bilan du soir (touche I) et le nombre d'outils rangés. La première ligne est en jaune. Les lettres font 42 mm de haut, pour être lisibles depuis la place de départ (voir `DECISIONS.md`, S3, et la ligne `tableau=` de `src\mesures_sortie.txt`).
+
+Les textes du tableau sont dans `src/interface/textes_panneau.txt` : on peut les réécrire sans recompiler, une ligne par texte, 20 lettres au plus (les accents sont retirés à l'affichage).
+
+Trois sons, placés dans l'atelier (NKAudio) : un bourdonnement à la silhouette qui refuse un outil, un tintement à la place d'un outil rangé, et le souffle doux de la station à air chaud, qui part de la station et la suit quand on la déplace. Avec un casque audio, on entend chaque son venir de son endroit ; en tournant la tête, le souffle passe d'une oreille à l'autre.
+
+L'IPD, le nombre d'outils rangés et les messages restent aussi dans le titre de la fenêtre : sur la machine d'Ines, le dessin 2D du moteur n'affichait rien de juste (correctif 4 du jalon 1), c'est pourquoi le tableau est dessiné en 3D. La fenêtre montre l'œil gauche à gauche et l'œil droit à droite. La silhouette visée devient verte si c'est la bonne, rouge si ce n'est pas la place de l'outil tenu.
 
 Si les deux yeux ne s'affichent pas, `lancer.ps1 -Mono` montre l'atelier vu par un seul œil, dessiné directement dans la fenêtre (le chemin d'affichage du chapitre 7) ; on y saisit et range les outils de la même façon. En mode deux yeux, le programme enregistre aussi l'image qu'il pose dans la fenêtre dans `src\fenetre.png`, que `lancer.ps1` ouvre à la fin.
 

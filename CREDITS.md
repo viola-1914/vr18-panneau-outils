@@ -24,4 +24,11 @@
 - Passage de la boucle VR au simulateur NKXR dans `src/main.cpp`, sur le modèle de l’application `NKXRDemo` du moteur Nkentseu, avec l’affichage corrigé du jalon 1.
 - Décisions de la semaine 2 dans `DECISIONS.md`, sections ajoutées dans `docs/PIECE.md`, `MESURES.md` et `README.md`.
 
+## Réalisations du jalon 3 (19 décembre 2026)
+
+- Tableau des consignes au-dessus du panneau dans `src/interface/Tableau.h` et `src/interface/Tableau.cpp`, d’après les exercices d’Ines du chapitre 14 (exercices 1, 2 et 4).
+- Police de 5 × 7 points, dessinée pour le projet, dans `src/interface/Police.h` et `src/interface/Police.cpp`.
+- Textes du tableau dans `src/interface/Textes.h`, `src/interface/Textes.cpp` et `src/interface/textes_panneau.txt`.
+- Sons placés (refus, rangement, souffle de la station à air chaud), fabriqués par `AudioGenerator` de NKAudio, dans `src/interface/Sons.h` et `src/interface/Sons.cpp`, d’après les exercices d’Ines du chapitre 14 (exercices 6, 7 et 9).
+- Outil saisi de loin qui vient dans la main dans `src/interaction/Saisie.h` et `src/interaction/Saisie.cpp`.
 
