@@ -10,46 +10,46 @@
 # Rien en main.
 accueil.0 = Range tes outils
 accueil.1 = 1 Prends un outil
-accueil.2 = 2 Porte-le a sa
-accueil.3 =   forme dessinee
+accueil.2 = 2 Vise sa forme
+accueil.3 =   sur le panneau
 
 # Un outil en main.
-tenu.0 = Tu tiens :
+tenu.0 = Outil saisi :
 tenu.1 = {OUTIL}
-tenu.2 = Porte-le a sa forme
-tenu.3 = puis lache le clic
+tenu.2 = Pose sur sa ombre
+tenu.3 = Lache clic droit
 
 # Un outil en main, devant sa propre forme.
-place.0 = C'est sa place :
+place.0 = Bonne place :
 place.1 = {OUTIL}
 place.2 = Lache maintenant
 
 # Un outil presente a la forme d'un autre : {OUTIL} est l'outil a qui est la forme.
-refus.0 = Pas ici !
-refus.1 = Cette forme est
-refus.2 = celle de :
+refus.0 = Mauvaise place
+refus.1 = Forme d'un autre
+refus.2 = Outil attendu :
 refus.3 = {OUTIL}
 
 # Un outil vient d'etre range.
 range.0 = {OUTIL}
-range.1 = est a sa place
-range.3 = Prends le suivant
+range.1 = Outil range
+range.3 = Passe au suivant
 
 # Les cinq outils sont ranges.
 fini.0 = Tout est range
-fini.1 = Bravo !
-fini.3 = I : bilan du soir
+fini.1 = Travail fini !
+fini.3 = I : bilan soir
 
 # Le bilan du soir (touche I) : {N} est le nombre d'outils absents.
-inventaire.0 = Il manque {N} :
+inventaire.0 = Manque {N} outil(s)
 complet.0 = Bilan du soir
 complet.1 = Rien ne manque
-complet.3 = Bonne soiree
+complet.3 = Bon repos
 
 # Une teleportation annulee.
-annule.0 = Deplacement annule
+annule.0 = Saut annule
 annule.1 = Vise le sol
 annule.2 = de l'atelier
 
 # La derniere ligne, toujours affichee.
-statut = Ranges {N}/{TOTAL}   I:bilan
+statut = {N}/{TOTAL}   I:bilan

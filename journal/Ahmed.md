@@ -81,3 +81,31 @@ Fichiers documentés :
 
 ### Ce que je fais ensuite
 - Exécuter `lancer.ps1` et `mesurer.ps1 -Prenom Ahmed` dans le terminal intégré de NKCode dès l'accès au poste Windows, remplacer les emplacements `[...]` par les valeurs réelles de `src\ma_ligne_mesures.txt` et pousser la mise à jour finale.
+
+## Semaine 3 — Du 14 au 20 décembre 2026
+
+### Travail effectué
+- Relecture et reformulation des consignes du panneau spatial dans mon module `src/interface/textes_panneau.txt` pour guider le réparateur, en respectant la contrainte stricte de 20 caractères maximum par ligne pour garantir la lisibilité dans l'espace VR.
+- Vérification de l'articulation entre l'affichage du tableau de consignes dans l'espace (`vr18-panneau-outils`) et le déclenchement du son spatialisé poussé par mon binôme sur le kit R3D 1.1.0 (NKXR / NKAudio).
+- Mise à jour de mon journal de bord pour le jalon 3 (panneau lisible et son placé).
+
+### Ce qui a résisté
+- La contrainte de 20 caractères maximum par ligne sur `src/interface/textes_panneau.txt` impose des formulations très courtes et directes pour rester compréhensibles par un réparateur sans tronquer le texte sur le panneau virtuel.
+- Travail effectué à distance depuis mobile/Termux sans accès direct au simulateur Windows NKCode / R3D pour visualiser en temps réel le rendu spatial du panneau et l'atténuation du son placé.
+
+### Ce que je ferai ensuite
+- Tester le rendu complet du panneau lisible et du son spatialisé dans le simulateur Windows (R3D 1.1.0) dès l'accès à un poste compatible, ajuster les espacements si besoin, puis préparer le jalon 4 (sauvegarde et rechargement de l'arrangement de la pièce).
+
+## Semaine 3 — Du 14 au 20 décembre 2026
+
+### Travail effectué
+- Relecture et reformulation des consignes du panneau dans `src/interface/textes_panneau.txt` pour le réparateur (sans accents, <= 20 caractères par valeur).
+- Vérification de la cohérence avec le son placé et le tableau des consignes du jalon 3.
+- Mise à jour du journal de bord pour la semaine 3.
+
+### Ce qui a résisté
+- Contrainte stricte de 20 caractères maximum par ligne et absence d'accents sur la police.
+- Pas d'accès direct au poste Windows/NKCode/R3D depuis Termux pour vérifier `mesures_sortie.txt` en live.
+
+### Ce que je ferai ensuite
+- Relancer `lancer.ps1` sur PC Windows pour vérifier la ligne `textes :` de `mesures_sortie.txt`, puis préparer le jalon 4.
