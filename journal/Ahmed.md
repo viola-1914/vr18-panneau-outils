@@ -109,3 +109,16 @@ Fichiers documentés :
 
 ### Ce que je ferai ensuite
 - Relancer `lancer.ps1` sur PC Windows pour vérifier la ligne `textes :` de `mesures_sortie.txt`, puis préparer le jalon 4.
+
+## Semaine 4 — Du 21 au 27 décembre 2026
+
+### Travail effectué
+- Relecture des décisions du jalon 4 dans `DECISIONS.md` (coût de la stéréo et optimisation de la copie des yeux) et ajout de la section `S4 — Relecture d'Ahmed`.
+- Proposition d'une piste complémentaire d'accélération de l'image (réduction des copies et appels répétitifs sur les éléments statiques).
+- Mise à jour de mon journal pour la clôture du jalon 4 avant 23 h 59.
+
+### Ce qui a résisté
+- Validation effectuée depuis Termux sans accès immédiat au poste Windows pour rejouer les mesures de copie des yeux en local.
+
+### Ce que je ferai ensuite
+- Vérifier les chiffres mesurés par mon binôme sur `main` dès que j'ai accès au simulateur, puis préparer le jalon suivant (persistance de la pièce et paquet de livraison).
