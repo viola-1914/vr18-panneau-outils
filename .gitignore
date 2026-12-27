@@ -13,6 +13,7 @@ Resources/
 # Sorties des scripts de src/ (a recopier dans MESURES.md, pas a committer)
 mesures_sortie.txt
 ma_ligne_mesures.txt
+ma_ligne_mesures_s4.txt
 oeil-gauche.png
 oeil-droit.png
 fenetre.png

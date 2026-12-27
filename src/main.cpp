@@ -1,5 +1,19 @@
-// main.cpp — VR-18, jalon 3 : le panneau d'outils dans la boucle NKXR,
-// avec le tableau des consignes et les sons places.
+// main.cpp — VR-18, jalon 4 : le panneau d'outils dans la boucle NKXR,
+// avec le tableau des consignes, les sons places, et deux mesures.
+//
+// Jalon 4 (semaine du 21 au 27 dec.), jalon leger :
+//   - le cout de la stereo : VR18_YEUX=1 ne dessine que l'oeil gauche (il est
+//     recopie dans les deux moities), tout le reste est identique ; la
+//     difference de temps d'image avec deux yeux est le cout du deuxieme oeil ;
+//   - une optimisation mesuree avant et apres : la copie des yeux vers la
+//     fenetre. Avant (VR18_COPIE=lignes) : chaque oeil est retourne ligne par
+//     ligne, 720 copies par oeil, 1440 par image. Apres (par defaut) : les
+//     deux yeux sont copies d'un bloc dans une paire « brute », puis la paire
+//     entiere est retournee ligne par ligne : 2 + 720 = 722 copies par image ;
+//   - une deuxieme mesure, le temps de rendu : de l'ouverture de l'image de
+//     l'ecran a sa fin (passes des yeux, copies, Present, EndFrame), sans
+//     l'attente de l'image suivante. Elle va dans mesures_sortie.txt.
+//   Les deux mesures se lancent avec mesurer_s4.ps1.
 //
 // Jalon 3 (semaine du 14 au 20 dec.) :
 //   - un tableau lisible dans l'espace, au-dessus du panneau, dit a la
@@ -61,6 +75,8 @@
 //   MASALLE_IPD_MM=65     IPD de depart, en millimetres
 //   PANNEAU_API=vulkan    interface essayee en premier (opengl, vulkan, dx11, dx12)
 //   VR18_MONO=1           un seul oeil, plein cadre (temoin)
+//   VR18_YEUX=1           jalon 4 : un seul oeil dessine dans la boucle des deux yeux
+//   VR18_COPIE=lignes     jalon 4 : l'ancienne copie (1440 copies par image)
 //
 // Diagnostic : a l'image 20, la paire est relue et enregistree dans
 // fenetre.png (l'image exacte que le blit pose dans la fenetre).
@@ -199,8 +215,9 @@ NkCamera3D CameraTete(const nkxr::NkXrPose &tete, float32 aspect) {
 // Copie l'image d'un oeil dans la paire, a partir de la colonne xPaire
 // (correctif 4 du jalon 1). retourner : la ligne y de l'oeil va en ligne
 // (hauteur - 1 - y) de la paire.
-void CopierOeil(NkICommandBuffer *cmd, NkTextureHandle oeil, NkTextureHandle paire, uint32 xOeil, uint32 xPaire,
-                uint32 largeur, bool retourner) {
+// Jalon 4 : renvoie le nombre de copies enregistrees (1, ou une par ligne).
+int CopierOeil(NkICommandBuffer *cmd, NkTextureHandle oeil, NkTextureHandle paire, uint32 xOeil, uint32 xPaire,
+               uint32 largeur, bool retourner) {
     cmd->TextureBarrier(oeil, NkResourceState::NK_SHADER_READ, NkResourceState::NK_TRANSFER_SRC);
     cmd->TextureBarrier(paire, NkResourceState::NK_SHADER_READ, NkResourceState::NK_TRANSFER_DST);
     NkTextureCopyRegion r{};
@@ -223,6 +240,18 @@ void CopierOeil(NkICommandBuffer *cmd, NkTextureHandle oeil, NkTextureHandle pai
     }
     cmd->TextureBarrier(paire, NkResourceState::NK_TRANSFER_DST, NkResourceState::NK_SHADER_READ);
     cmd->TextureBarrier(oeil, NkResourceState::NK_TRANSFER_SRC, NkResourceState::NK_SHADER_READ);
+    return retourner ? (int)HAUTEUR_OEIL : 1;
+}
+
+// Mediane d'une liste de durees (ms) ; 0 si vide.
+float64 Mediane(const NkVector<float64> &valeurs) {
+    if (valeurs.Size() == 0) {
+        return 0.0;
+    }
+    NkVector<float64> tries = valeurs;
+    NkSort(tries.Data(), tries.Data() + tries.Size());
+    const usize n = tries.Size();
+    return (n % 2 == 1) ? tries[n / 2] : 0.5 * (tries[n / 2 - 1] + tries[n / 2]);
 }
 
 // La scene d'un renderer : camera, lumieres (eteintes pendant le fondu).
@@ -467,6 +496,10 @@ int nkmain(const NkEntryState &) {
     }
 
     const bool mono = EnvVrai("VR18_MONO");
+    // Jalon 4 : un seul oeil dessine (cout de la stereo), et la copie d'avant.
+    const bool unSeulOeil = EnvVrai("VR18_YEUX") && std::getenv("VR18_YEUX")[0] == '1';
+    const char *envCopie = std::getenv("VR18_COPIE");
+    const bool copieLignes = envCopie != nullptr && std::strcmp(envCopie, "lignes") == 0;
     char titre[320];
     std::snprintf(titre, sizeof(titre), "VR-18 panneau d'outils - simulateur NKXR");
 
@@ -576,6 +609,10 @@ int nkmain(const NkEntryState &) {
     NkTextureHandle oeilRhi[nkxr::NK_XR_EYE_COUNT] = {};
     NkOffscreenTarget *paire = nullptr;
     NkTextureHandle paireRhi{};
+    // Jalon 4 : la paire « brute » (les deux yeux copies d'un bloc, pas encore
+    // retournes), qu'on retourne ensuite en une seule passe de 720 lignes.
+    NkOffscreenTarget *paireBrute = nullptr;
+    NkTextureHandle paireBruteRhi{};
     bool retourner = true;  // touche F
     atelier::ModelesOutils modeles[nkxr::NK_XR_EYE_COUNT];
     int outilsCharges = 0;
@@ -656,6 +693,15 @@ int nkmain(const NkEntryState &) {
         od.height = HAUTEUR_FENETRE;
         od.name = "paire";
         paire = ecran->CreateOffscreen(od);
+        if (!copieLignes) {
+            od.name = "paire_brute";
+            paireBrute = ecran->CreateOffscreen(od);
+            if (paireBrute == nullptr) {
+                logger.Error("[VR18] Paire brute KO");
+                return 5;
+            }
+            paireBruteRhi = ecran->GetTextures()->GetRHIHandle(paireBrute->GetColorResult());
+        }
         NkPostProcessStack *postEcran = ecran->GetPostProcess();
         if (paire == nullptr || postEcran == nullptr) {
             logger.Error("[VR18] Paire ou post-traitement de l'ecran KO (pas de blit)");
@@ -740,6 +786,10 @@ int nkmain(const NkEntryState &) {
     long long image = 0;
     NkVector<float64> debuts;
     debuts.Reserve(INTERVALLES_MESURES + 1);
+    // Jalon 4 : le temps de rendu de chaque image mesuree (ms), et les copies.
+    NkVector<float64> rendus;
+    rendus.Reserve(INTERVALLES_MESURES + 1);
+    int copiesParImage = 0;
     float64 precedent = NkChrono::Now().nanoseconds;
     bool captureOk = false;
     bool retourneeCapture = true;
@@ -985,10 +1035,17 @@ int nkmain(const NkEntryState &) {
             ecran->Present();
             ecran->EndFrame();
         } else if (etatImage.shouldRender && vuesOk && !mono && ecran->BeginFrame()) {
+            const float64 debutRendu = NkChrono::Now().nanoseconds;
             NkICommandBuffer *cmd = ecran->GetCmd();
             for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
                 uint32 indexImage = 0;
                 chaines[e]->AcquireImage(indexImage);
+                if (unSeulOeil && e == 1) {
+                    // Cout de la stereo : l'oeil droit n'est pas dessine ; sa
+                    // place dans la paire recoit l'oeil gauche (meme copie).
+                    chaines[e]->ReleaseImage();
+                    continue;
+                }
                 NkRenderer *r = oeil[e];
                 NkRender3D *r3d = r->GetRender3D();
                 r->FlushGraphRebuilds();
@@ -1006,11 +1063,29 @@ int nkmain(const NkEntryState &) {
             // Les deux yeux copies dans la paire : l'oeil gauche en colonnes 0 a
             // 637, l'oeil droit en colonnes 642 a 1279 ; les 4 colonnes du milieu
             // restent noires. Le blit de l'ecran pose ensuite la paire.
-            CopierOeil(cmd, oeilRhi[0], paireRhi, 0, 0, LARGEUR_OEIL - BANDE_MILIEU, retourner);
-            CopierOeil(cmd, oeilRhi[1], paireRhi, BANDE_MILIEU, LARGEUR_OEIL + BANDE_MILIEU,
-                       LARGEUR_OEIL - BANDE_MILIEU, retourner);
+            // Avec VR18_YEUX=1, l'oeil gauche va dans les deux moities.
+            const NkTextureHandle droite = unSeulOeil ? oeilRhi[0] : oeilRhi[1];
+            int copies = 0;
+            if (copieLignes || !retourner) {
+                // Avant (jalon 3) : chaque oeil retourne ligne par ligne, 2 x 720 copies.
+                copies += CopierOeil(cmd, oeilRhi[0], paireRhi, 0, 0, LARGEUR_OEIL - BANDE_MILIEU, retourner);
+                copies += CopierOeil(cmd, droite, paireRhi, BANDE_MILIEU, LARGEUR_OEIL + BANDE_MILIEU,
+                                     LARGEUR_OEIL - BANDE_MILIEU, retourner);
+            } else {
+                // Apres (jalon 4) : les deux yeux d'un bloc dans la paire brute
+                // (2 copies), puis la paire brute retournee dans la paire, une
+                // ligne de 1280 px a la fois (720 copies). Meme image a l'arrivee.
+                copies += CopierOeil(cmd, oeilRhi[0], paireBruteRhi, 0, 0, LARGEUR_OEIL - BANDE_MILIEU, false);
+                copies += CopierOeil(cmd, droite, paireBruteRhi, BANDE_MILIEU, LARGEUR_OEIL + BANDE_MILIEU,
+                                     LARGEUR_OEIL - BANDE_MILIEU, false);
+                copies += CopierOeil(cmd, paireBruteRhi, paireRhi, 0, 0, LARGEUR_FENETRE, true);
+            }
+            copiesParImage = copies;
             ecran->Present();
             ecran->EndFrame();
+            if (image > IMAGES_ECARTEES && (int)rendus.Size() < INTERVALLES_MESURES) {
+                rendus.PushBack((NkChrono::Now().nanoseconds - debutRendu) / 1.0e6);
+            }
 
             // Diagnostic : l'image posee dans la fenetre, relue a l'image 20
             // (avant les images mesurees, qui commencent a la 31e).
@@ -1049,6 +1124,19 @@ int nkmain(const NkEntryState &) {
     sortie.Ligne(ligne);
     std::snprintf(ligne, sizeof(ligne), "affichage=%s", mono ? "un oeil (temoin)" : "deux yeux, copie + blit");
     sortie.Ligne(ligne);
+    if (!mono) {
+        // Jalon 4 : les conditions de la mesure.
+        std::snprintf(ligne, sizeof(ligne), "yeux_dessines=%d", unSeulOeil ? 1 : 2);
+        sortie.Ligne(ligne);
+        std::snprintf(ligne, sizeof(ligne), "copie=%s", copieLignes ? "lignes (avant)" : "paire brute (apres)");
+        sortie.Ligne(ligne);
+        std::snprintf(ligne, sizeof(ligne), "copies_par_image=%d", copiesParImage);
+        sortie.Ligne(ligne);
+        std::snprintf(ligne, sizeof(ligne), "rendus_mesures=%d", (int)rendus.Size());
+        sortie.Ligne(ligne);
+        std::snprintf(ligne, sizeof(ligne), "rendu_mediane_ms=%.3f", Mediane(rendus));
+        sortie.Ligne(ligne);
+    }
     if (!mono) {
         std::snprintf(ligne, sizeof(ligne), "image_retournee=%s (a la capture), %s (a la fin)",
                       retourneeCapture ? "oui" : "non", retourner ? "oui" : "non");
@@ -1099,10 +1187,8 @@ int nkmain(const NkEntryState &) {
             hors90 += (v > 1000.0 / 90.0) ? 1 : 0;
             hors72 += (v > 1000.0 / 72.0) ? 1 : 0;
         }
-        NkVector<float64> tries = intervalles;
-        NkSort(tries.Data(), tries.Data() + tries.Size());
-        const usize n = tries.Size();
-        const float64 mediane = (n % 2 == 1) ? tries[n / 2] : 0.5 * (tries[n / 2 - 1] + tries[n / 2]);
+        const usize n = intervalles.Size();
+        const float64 mediane = Mediane(intervalles);
         std::snprintf(ligne, sizeof(ligne), "mediane_ms=%.3f", mediane);
         sortie.Ligne(ligne);
         std::snprintf(ligne, sizeof(ligne), "max_ms=%.3f", maximum);
@@ -1135,6 +1221,9 @@ int nkmain(const NkEntryState &) {
     }
     if (paire != nullptr) {
         ecran->DestroyOffscreen(paire);
+    }
+    if (paireBrute != nullptr) {
+        ecran->DestroyOffscreen(paireBrute);
     }
     sons.Arreter();
     nkxr::NkXrSession::Destroy(xr);

@@ -60,6 +60,15 @@ Les modèles des outils (`src/assets/outils/*.obj`) sont écrits par `tools/gene
 
 Voir `MESURES.md` (script `src\mesurer.ps1`, à lancer par chaque membre sur sa machine).
 
+Jalon 4 : `src\mesurer_s4.ps1 -Prenom <prénom>` mesure, sans attente de l'écran, le coût de la stéréo et la copie des yeux avant et après son optimisation (six lancements, environ deux minutes). Les deux variables qu'il utilise peuvent aussi servir seules :
+
+| Variable | Effet |
+|---|---|
+| `VR18_YEUX=1` | un seul œil dessiné dans la boucle des deux yeux (l'œil gauche, recopié dans les deux moitiés) |
+| `VR18_COPIE=lignes` | l'ancienne copie des yeux vers la fenêtre (1 440 copies par image au lieu de 722) |
+
+`src\mesures_sortie.txt` dit alors combien d'yeux ont été dessinés (`yeux_dessines=`), quelle copie a servi (`copie=`, `copies_par_image=`) et le temps de rendu de l'image (`rendu_mediane_ms=`). Voir `MESURES.md` et `DECISIONS.md` (S4).
+
 ## Version du kit
 
 - Kit : R3D 1.1.0 (depuis le jalon 2 ; le jalon 1 a été fait avec Nkentseu 1.0.0 et Jenga v2.8.12)
