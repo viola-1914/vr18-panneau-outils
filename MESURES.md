@@ -86,3 +86,49 @@ Lancer `src\lancer.ps1`, faire le test ci-dessous, quitter avec Échap, puis rep
 | Ahmed | | | | | | | |
 
 Remarque : la ligne `rangements=` de `mesures_sortie.txt` compte chaque rangement, y compris un outil repris puis rangé une deuxième fois ; le nombre d'outils rangés à la fin se lit dans le titre de la fenêtre (`ranges 4/5`). Pendant ce même essai, 26 refus ont été comptés : en allant vers sa forme, l'outil passe devant les formes des autres.
+
+## Semaine 4 — Coût de la stéréo et optimisation de la copie
+
+### Méthode
+
+Lancer, dans le terminal de NKCode, depuis le dossier `src`, chargeur branché et autres programmes fermés :
+
+```
+powershell -ExecutionPolicy Bypass -File .\mesurer_s4.ps1 -Prenom Ines
+```
+
+Ne toucher ni la souris ni le clavier pendant environ deux minutes : l'atelier s'ouvre six fois et se ferme seul. Puis reporter les lignes de `src/ma_ligne_mesures_s4.txt` ci-dessous.
+
+Toutes les mesures sont faites **sans attente de l'écran** (synchronisation verticale non) : avec elle, sur un écran à 60 Hz, toutes les images durent 16,7 ms et le coût d'un œil ne se voit pas (mesure de la semaine 3 : médiane 16,67 ms). Chaque lancement garde 1 000 intervalles après 30 images de démarrage, la tête immobile à la place de départ. Trois réglages, deux essais de chacun, alternés (A, B, C, A, B, C) :
+
+- **A** : deux yeux, copie d'après (722 copies par image) ;
+- **B** : un seul œil dessiné (`VR18_YEUX=1`), le reste identique, copie comprise ;
+- **C** : deux yeux, copie d'avant (`VR18_COPIE=lignes`, 1 440 copies par image).
+
+Le coût de la stéréo est A − B : le temps que coûte le dessin du deuxième œil. Le gain de l'optimisation est C − A. Deux temps sont relevés : le temps d'image (d'un début d'image au suivant, comme aux semaines 1 à 3) et le temps de rendu (de l'ouverture de l'image de l'écran à sa fin : passes des yeux, copies, présentation).
+
+### Résultats
+
+| Membre | Machine | Interface graphique | Réglage | Date | Médiane du temps d'image (ms) | Maximum (ms) | Médiane du temps de rendu (ms) | Intervalles | Code de sortie |
+|---|---|---|---|---|---|---|---|---|---|
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | OpenGL | A : deux yeux, copie apres (722 copies) ; yeux_dessines=2 ; copies_par_image=722 ; essai 1 | 2026-12-27 | 11.367 | 18.891 | 11.070 | 1000 | 0 |
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | OpenGL | B : un oeil dessine, copie apres (722 copies) ; yeux_dessines=1 ; copies_par_image=722 ; essai 1 | 2026-12-27 | 7.142 | 12.889 | 6.782 | 1000 | 0 |
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | OpenGL | C : deux yeux, copie avant (1440 copies) ; yeux_dessines=2 ; copies_par_image=1440 ; essai 1 | 2026-12-27 | 13.758 | 16.450 | 13.411 | 1000 | 0 |
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | OpenGL | A : deux yeux, copie apres (722 copies) ; yeux_dessines=2 ; copies_par_image=722 ; essai 2 | 2026-12-27 | 11.422 | 14.107 | 11.090 | 1000 | 0 |
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | OpenGL | B : un oeil dessine, copie apres (722 copies) ; yeux_dessines=1 ; copies_par_image=722 ; essai 2 | 2026-12-27 | 6.905 | 11.706 | 6.626 | 1000 | 0 |
+| Ines | 13th Gen Intel(R) Core(TM) i5-1334U ; Intel(R) UHD Graphics ; ecran 1366x768 a 60 Hz | OpenGL | C : deux yeux, copie avant (1440 copies) ; yeux_dessines=2 ; copies_par_image=1440 ; essai 2 | 2026-12-27 | 13.788 | 16.763 | 13.451 | 1000 | 0 |
+
+Moyenne des deux essais (médiane du temps d'image ; médiane du temps de rendu) :
+
+- A, deux yeux, copie d'après : 11,395 ms ; 11,080 ms
+- B, un œil, copie d'après : 7,024 ms ; 6,704 ms
+- C, deux yeux, copie d'avant : 13,773 ms ; 13,431 ms
+
+### Ce que disent les mesures
+
+- Coût de la stéréo (A − B) : 4,37 ms par image, soit 38 % du temps d'image avec deux yeux (11,40 ms). Le deuxième œil ne double pas le temps : une partie du travail (la boucle, la copie, la présentation) est faite une seule fois.
+- Gain de la copie (C − A) : 2,38 ms par image, de 13,77 ms à 11,40 ms, soit 17 % de moins. Le temps de rendu baisse d'autant (2,35 ms) : le gain vient bien du rendu, pas de l'attente.
+- Budget : avec deux yeux et la copie d'après, 11,40 ms, juste au-dessus des 11,1 ms d'une image à 90 Hz, et en dessous des 13,9 ms à 72 Hz. Avant l'optimisation (13,77 ms), même 72 Hz n'était pas tenu.
+- Les deux essais de chaque réglage sont proches (écart de 0,24 ms au plus) ; seul le maximum du premier essai A (18,9 ms) est plus haut, une image isolée.
+
+Ahmed n'a pas d'ordinateur : il ne peut pas faire ces mesures. Elles sont celles de la machine d'Ines seulement.

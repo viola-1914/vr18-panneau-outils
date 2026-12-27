@@ -109,3 +109,29 @@ Au moins une décision par semaine : le problème, deux options, le choix, la ra
 **Le choix.** B.
 
 **La raison.** La zone ne peut pas grandir : les centres des silhouettes sont à 24 cm les uns des autres, et deux zones de plus de 12 cm se toucheraient. L'outil part donc de l'écart exact qu'il avait (aucun saut à la saisie, chapitre 9, exercice 7), puis glisse jusqu'à 5 cm devant la paume en 0,3 s, avec un départ et une arrivée doux. Vérifié hors moteur sur la logique : 5 mm de déplacement à l'image de la saisie, au plus 5,6 cm par image pendant le vol (outil saisi à 85 cm, 72 images par seconde), arrivée exacte. À confirmer en refaisant le test de rangement des cinq outils.
+
+## S4 — 27 déc. 2026 — Mesurer le coût de la stéréo dans la boucle des deux yeux, plutôt qu'avec le témoin à un œil
+
+**Le problème.** Le jalon 4 demande le coût de la stéréo. Le programme a déjà un mode à un œil (`lancer.ps1 -Mono`), mais il passe par un autre chemin : il dessine la tête plein cadre, en 1 280 × 720, directement dans la fenêtre, sans cibles hors écran ni copies.
+
+**Option A.** Comparer le mode deux yeux au témoin `-Mono`.
+
+**Option B.** Ajouter un réglage (`VR18_YEUX=1`) qui, dans la boucle des deux yeux, ne dessine que l'œil gauche et le recopie dans les deux moitiés de la fenêtre. Tout le reste ne change pas : les cibles de 640 × 720, les copies, la présentation, la scène.
+
+**Le choix.** B.
+
+**La raison.** Avec A, deux choses changeraient à la fois : le nombre d'yeux, mais aussi la taille de l'image (un œil de 1 280 × 720 a deux fois plus de pixels qu'un œil de 640 × 720) et tout le chemin d'affichage. La différence ne serait pas le coût du deuxième œil. Avec B, une seule chose change, donc A − B est bien ce que coûte le dessin du deuxième œil. Les mesures sont faites sans attente de l'écran : avec elle, chaque image attend l'écran à 60 Hz et dure 16,7 ms quoi qu'on fasse. Résultat sur ma machine, le 27 décembre : 11,40 ms par image avec deux yeux, 7,02 ms avec un seul, donc 4,37 ms pour le deuxième œil, 38 % du temps d'image (voir `MESURES.md`, semaine 4).
+
+## S4 — 27 déc. 2026 — Retourner la paire entière une fois, plutôt que chaque œil ligne par ligne
+
+**Le problème.** Depuis le correctif 4 du jalon 1, l'image de chaque œil arrive à l'envers et doit être retournée avant d'aller dans la fenêtre. La copie du moteur (`CopyTexture`) ne sait pas retourner une image : on copie donc une ligne à la fois, en la posant à la hauteur opposée. Pour deux yeux de 720 lignes, cela fait 1 440 copies à chaque image, et sous OpenGL chacune est un appel séparé au pilote (`glCopyImageSubData`). C'est le point lent choisi pour l'optimisation.
+
+**Option A.** Garder la copie ligne par ligne de chaque œil (1 440 copies par image).
+
+**Option B.** Copier chaque œil d'un bloc dans une paire « brute » (2 copies), puis retourner la paire entière en une seule passe de 720 lignes de 1 280 pixels (720 copies) : 722 copies par image, pour la même image à l'arrivée.
+
+**Le choix.** B.
+
+**La raison.** Le nombre de copies est divisé par deux, et les lignes copiées sont deux fois plus longues : le pilote fait la même quantité de travail en deux fois moins d'appels. Le prix : une texture de plus (1 280 × 720, 3,7 Mo). L'ancienne copie reste disponible (`VR18_COPIE=lignes`) pour mesurer avant et après sur la même machine, le même jour. Résultat sur ma machine, le 27 décembre : de 13,77 ms à 11,40 ms par image, soit 2,38 ms de gagnés (17 %), avec deux essais de chaque réglage (voir `MESURES.md`, semaine 4). Vérifié à l'œil le même jour : l'image est à l'endroit, l'œil gauche à gauche et le droit à droite, et le tableau se lit comme au jalon 3.
+
+Une autre piste a été écartée : couper les ombres des yeux. Rien ne projette d'ombre dans l'atelier (`castShadow = false` partout), et le moteur saute déjà la passe d'ombre quand aucune lumière n'en projette : il n'y aurait rien à gagner. Une piste reste pour plus tard : faire dessiner les yeux directement à l'endroit, pour n'avoir plus aucune copie ligne par ligne ; le moteur ne le permet pas sous OpenGL sans retourner aussi les faces des objets.
