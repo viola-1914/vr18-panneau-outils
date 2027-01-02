@@ -132,3 +132,47 @@ Moyenne des deux essais (médiane du temps d'image ; médiane du temps de rendu)
 - Les deux essais de chaque réglage sont proches (écart de 0,24 ms au plus) ; seul le maximum du premier essai A (18,9 ms) est plus haut, une image isolée.
 
 Ahmed n'a pas d'ordinateur : il ne peut pas faire ces mesures. Elles sont celles de la machine d'Ines seulement.
+
+## Semaine 5 — La pièce se garde et se recharge
+
+### Méthode
+
+**Essais automatiques.** Lancer, dans le terminal de NKCode, depuis le dossier `src` :
+
+```
+powershell -ExecutionPolicy Bypass -File .\tester_piece.ps1 -Prenom Ines
+```
+
+Ne toucher ni la souris ni le clavier pendant environ une minute : l'atelier s'ouvre sept fois et se ferme seul, chaque fois avec un fichier de pièce préparé dans un dossier d'essai (jamais la vraie pièce). Puis reporter les lignes de `src/ma_ligne_tests_s5.txt` ci-dessous. Le septième essai écrit la pièce 200 fois et donne la durée d'une écriture.
+
+**Essai à la main.** Avec `lancer.ps1` : ranger deux outils sur leur silhouette, poser un troisième par terre, puis quitter avec Échap. Relancer `lancer.ps1` : les trois outils doivent être là où on les a laissés, et le titre de la fenêtre doit dire « Piece rechargee : 2 outil(s) sur 5 a leur place ». Appuyer sur N, quitter, relancer : les cinq outils doivent être sur le poste.
+
+### Résultats des essais automatiques
+
+| Membre | Date | Essai | Attendu | Obtenu | Code de sortie | Verdict |
+|---|---|---|---|---|---|---|
+| Ines | 2027-01-02 | absent | aucun fichier, piece par defaut ; 0 range(s) | aucun fichier, piece par defaut ; 0 range(s) | 0 | OK |
+| Ines | 2027-01-02 | valide | lu, 5 repris, 0 ignore(s), 0 corrige(s) ; 2 range(s) | lu, 5 repris, 0 ignore(s), 0 corrige(s) ; 2 range(s) | 0 | OK |
+| Ines | 2027-01-02 | version | refuse (version), piece par defaut ; 0 range(s) | refuse (version), piece par defaut ; 0 range(s) | 0 | OK |
+| Ines | 2027-01-02 | casse | lu, 1 repris, 5 ignore(s) [3 TRONQUEE, 4 INCONNU, 5 DOUBLON, 6 ORIENTATION, 7 HORS_PIECE], 0 corrige(s) ; 1 range(s) | lu, 1 repris, 5 ignore(s) [3 TRONQUEE, 4 INCONNU, 5 DOUBLON, 6 ORIENTATION, 7 HORS_PIECE], 0 corrige(s) ; 1 range(s) | 0 | OK |
+| Ines | 2027-01-02 | corrige | lu, 1 repris, 0 ignore(s), 1 corrige(s) ; 0 range(s) | lu, 1 repris, 0 ignore(s), 1 corrige(s) ; 0 range(s) | 0 | OK |
+| Ines | 2027-01-02 | secours | lu (depuis le .tmp), 5 repris, 0 ignore(s), 0 corrige(s) ; 2 range(s) | lu (depuis le .tmp), 5 repris, 0 ignore(s), 0 corrige(s) ; 2 range(s) | 0 | OK |
+| Ines | 2027-01-02 | banc | lu, 5 repris, 0 ignore(s), 0 corrige(s) ; 2 range(s) | lu, 5 repris, 0 ignore(s), 0 corrige(s) ; 2 range(s) | 0 | OK |
+
+Essais : 7 OK, 0 écart. Compilation en Release avec Jenga 2.12.1 et le kit R3D 1.1.0, le 2 janvier 2027.
+
+Banc d'écriture (fichier d'essai dans le dossier temporaire) : 200 écritures, 0 échec, médiane 0,982 ms, maximum 3,785 ms.
+
+### Essai à la main
+
+Le 2 janvier 2027, avec `lancer.ps1`, deux lancements de suite, avec attente de l'écran (60 Hz), fichier `%APPDATA%\PanneauOutils\piece.txt` :
+
+| Lancement | Chargement (`piece_chargement=`) | Rangés au départ | Rangements pendant l'essai | Écritures de la pièce | Écriture, médiane (ms) | Écriture, maximum (ms) | Code de sortie |
+|---|---|---|---|---|---|---|---|
+| 1 | aucun fichier, pièce par défaut | 0 | 1 | 3 | 4,501 | 51,888 | 0 |
+| 2 | lu, 5 repris, 0 ignoré, 0 corrigé | 1 | 2 | 4 | 4,925 | 48,741 | 0 |
+
+- Au deuxième lancement, l'outil rangé au premier (la station à air chaud) est déjà sur sa silhouette : on le voit sur `fenetre.png`, prise à la 20e image, avec le tableau qui affiche 1/5. Après deux rangements de plus, le titre de la fenêtre affiche « ranges 3/5 ».
+- Dans le vrai dossier de données (`AppData\Roaming`), une écriture prend environ 5 ms (médiane), et jusqu'à 50 ms, contre 1 ms dans le dossier temporaire du banc. Ce n'est pas la taille du fichier (moins de 1 Ko) mais le dossier lui-même qui est plus lent sur cette machine. Une écriture de 50 ms fait sauter quelques images au moment où l'on pose un outil ; ce n'est pas encore visible à l'usage, mais si ça le devient, la piste est d'écrire le fichier en dehors de la boucle d'image.
+
+Ahmed n'a pas d'ordinateur : il ne peut pas faire ces essais. Ils sont ceux de la machine d'Ines seulement.

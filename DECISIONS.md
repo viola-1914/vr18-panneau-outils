@@ -142,3 +142,39 @@ Une autre piste a été écartée : couper les ombres des yeux. Rien ne projette
 - **Optimisation de la copie des yeux :** Réduire ou éviter les copies intermédiaires entre tampons/yeux permet de gagner du temps GPU et de la bande passante mémoire, ce qui correspond bien à la logique du kit R3D.
 - **Position :** Je suis d'accord avec ces deux décisions, à condition de garder les mesures de référence (avec et sans synchro verticale) pour vérifier que l'optimisation ne casse pas la stabilité de la frame ni la justesse des mètres/yeux.
 - **Autre idée pour accélérer l'image :** Regrouper ou limiter les appels de rendu répétitifs sur le panneau d'outils et les objets statiques (batching / réutilisation de matrices), ou alléger la résolution des cibles hors zone utile quand la scène est statique.
+
+## S5 — 2 janv. 2027 — Garder la place des outils dans un fichier texte, plutôt que dans un fichier binaire
+
+**Le problème.** Le jalon 5 demande que la pièce se garde et se recharge. Dans notre atelier, ce qui change pendant une journée, c'est la place des cinq outils : rangés sur leur silhouette, ou posés ailleurs (sur le poste, par terre). La pièce elle-même (murs, poste, panneau) ne bouge pas, elle reste dans le code.
+
+**Option A.** Un fichier binaire : les cinq poses écrites telles quelles en mémoire, plus petit et plus rapide à lire.
+
+**Option B.** Un fichier texte : une ligne d'en-tête avec le numéro de version (`vr18-piece 1`), puis une ligne par outil avec son identifiant, son état (`RANGE` ou `LIBRE`), sa position et son orientation, chaque nombre écrit avec 9 chiffres.
+
+**Le choix.** B.
+
+**La raison.** Un fichier texte s'ouvre quand quelque chose ne va pas : on voit tout de suite un outil hors de la pièce ou une orientation nulle. Pour cinq outils, la taille et la vitesse ne comptent pas (moins de 1 Ko). Le numéro de version permet d'ajouter un champ plus tard sans lire de travers un ancien fichier. Les 9 chiffres sont nécessaires : avec 6, une position relue n'est pas exactement la même que celle écrite (cours, chapitre 16, exercice 2). Chaque outil est nommé par un identifiant fixe (le nom de son fichier `.obj`), jamais par sa place dans un tableau, qui changerait si on ajoutait un outil.
+
+## S5 — 2 janv. 2027 — Enregistrer après chaque geste, dans le dossier de données de l'application
+
+**Le problème.** Quand et où écrire le fichier.
+
+**Option A.** À la fermeture, à côté de l'exécutable.
+
+**Option B.** Après chaque geste qui change la pièce (un outil rangé, un outil posé et immobile, une nouvelle journée), dans le dossier de données de l'application donné par le moteur (`NkDirectory::GetAppDataDirectory()`, soit `%APPDATA%\PanneauOutils\piece.txt` sous Windows). On écrit d'abord `piece.txt.tmp`, puis on le renomme en `piece.txt`.
+
+**Le choix.** B.
+
+**La raison.** Personne ne ferme proprement une application de réalité virtuelle : on retire le casque, ou la batterie s'épuise ; à la fermeture, il serait souvent trop tard. Le dossier de l'exécutable est en lecture seule une fois l'application installée, et le dossier courant n'existe pas sur Android : le dossier de données est le seul qui convient partout. Le fichier temporaire évite de perdre toute la pièce si le programme s'arrête pendant l'écriture : au lancement, si `piece.txt` manque mais que `piece.txt.tmp` est là, c'est lui qui est relu. Un outil encore tenu ou en train de glisser est enregistré à sa dernière place stable, jamais en plein vol. Mesure de la durée d'une écriture sur ma machine, le 2 janvier : 0,98 ms en médiane sur 200 écritures dans le dossier temporaire, et environ 5 ms (jusqu'à 50 ms) dans le vrai dossier de données pendant l'essai à la main (voir `MESURES.md`, semaine 5).
+
+## S5 — 2 janv. 2027 — Vérifier chaque ligne au chargement, et garder la pièce par défaut si le fichier ne se lit pas
+
+**Le problème.** Le fichier peut avoir été modifié à la main, tronqué ou mal copié. Un fichier illisible ne doit pas faire tomber l'application.
+
+**Option A.** Lire le fichier sans vérifier.
+
+**Option B.** Vérifier chaque ligne dans un ordre fixe (ligne tronquée, outil inconnu, outil en double, état inconnu, position hors de la pièce, orientation nulle), ignorer une ligne fausse en le disant, corriger une orientation qui n'est pas tout à fait de longueur 1, et garder la pièce par défaut si l'en-tête est faux ou si la version n'est pas 1.
+
+**Le choix.** B.
+
+**La raison.** Avec A, une ligne fausse donnerait un outil hors des murs ou invisible, sans que rien ne dise pourquoi. Avec B, une seule ligne abîmée ne fait perdre qu'un outil, qui reste sur le poste, et `mesures_sortie.txt` dit quelle ligne et pourquoi. Les sept cas sont vérifiés par `src/tester_piece.ps1` (voir `MESURES.md`, semaine 5). Un outil rangé est remis à sa place exacte sur la silhouette ; un outil libre est reposé à plat, comme quand on l'a lâché.
