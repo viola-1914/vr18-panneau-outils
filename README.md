@@ -34,7 +34,7 @@ On part debout à 75 cm du panneau, face à lui. Les cinq outils sont posés sur
 | Relâcher la flèche haut | téléportation, avec un court fondu au noir ; cible rouge = annulée |
 | Flèches gauche / droite | tourner de 30 degrés (relâcher avant le cran suivant) |
 | I | inventaire de fin de journée : les outils qui ne sont pas à leur place |
-| N | nouvelle journée : les outils reviennent sur le poste |
+| N | nouvelle journée : les outils reviennent sur le poste (et la pièce gardée aussi) |
 | Page précédente ou + du pavé numérique | écart entre les yeux (IPD) + 1 mm, au plus 80 mm |
 | Page suivante ou − du pavé numérique | IPD − 1 mm, au moins 50 mm |
 | R | IPD remis à 63 mm |
@@ -55,6 +55,20 @@ L'IPD, le nombre d'outils rangés et les messages restent aussi dans le titre de
 Si les deux yeux ne s'affichent pas, `lancer.ps1 -Mono` montre l'atelier vu par un seul œil, dessiné directement dans la fenêtre (le chemin d'affichage du chapitre 7) ; on y saisit et range les outils de la même façon. En mode deux yeux, le programme enregistre aussi l'image qu'il pose dans la fenêtre dans `src\fenetre.png`, que `lancer.ps1` ouvre à la fin.
 
 Les modèles des outils (`src/assets/outils/*.obj`) sont écrits par `tools/generer_modeles.py` (Python 3) ; on ne le relance que si une taille change (voir `docs/PIECE.md`).
+
+### La pièce gardée (jalon 5)
+
+La pièce se garde toute seule : chaque fois qu'un outil est rangé, posé ailleurs, ou que N lance une nouvelle journée, la place des cinq outils est écrite dans `%APPDATA%\PanneauOutils\piece.txt` (le dossier de données de l'application, que le moteur donne avec `NkDirectory::GetAppDataDirectory()`). Au lancement suivant, l'atelier reprend les outils là où on les a laissés, et le titre de la fenêtre dit combien sont à leur place. Il n'y a rien à faire pour enregistrer, et on peut retirer le casque sans quitter.
+
+Le fichier est un texte qu'on peut ouvrir : une ligne d'en-tête avec la version (`vr18-piece 1`), puis une ligne par outil (`outil identifiant RANGE|LIBRE px py pz qx qy qz qw`). Au chargement, chaque ligne est vérifiée : une ligne fausse est ignorée et dite dans `src\mesures_sortie.txt` (ligne `piece_chargement=`), un fichier d'une autre version laisse la pièce par défaut. Voir `src/piece/FormatPiece.h` et `DECISIONS.md` (S5).
+
+| Variable | Effet |
+|---|---|
+| `VR18_PIECE=chemin` | un autre fichier de pièce (pour les essais) |
+| `VR18_PIECE_NEUVE=1` | ne relit pas le fichier : la pièce par défaut (le fichier n'est pas effacé) |
+| `VR18_PIECE_BANC=1` | écrit la pièce 200 fois au lancement, pour mesurer la durée d'une écriture |
+
+`src\tester_piece.ps1 -Prenom <prénom>` lance les sept essais du jalon 5 sur des fichiers préparés (jamais sur votre vraie pièce) et écrit `src\ma_ligne_tests_s5.txt`.
 
 ## Mesurer le temps d'image
 

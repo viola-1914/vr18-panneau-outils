@@ -1,5 +1,19 @@
-// main.cpp — VR-18, jalon 4 : le panneau d'outils dans la boucle NKXR,
-// avec le tableau des consignes, les sons places, et deux mesures.
+// main.cpp — VR-18, jalon 5 : le panneau d'outils dans la boucle NKXR,
+// avec le tableau des consignes, les sons places, deux mesures, et la piece
+// qui se garde et se recharge.
+//
+// Jalon 5 (semaine du 28 dec. au 3 janv.), jalon leger :
+//   - la piece se garde : apres chaque geste qui la change (un outil range,
+//     un outil pose, N pour une nouvelle journee), la place des cinq outils
+//     est ecrite dans un fichier texte, dans le dossier de donnees de
+//     l'application (%APPDATA%\PanneauOutils\piece.txt sous Windows) ;
+//   - elle se recharge : au lancement, le fichier est relu et verifie ligne
+//     par ligne ; une ligne fausse est ignoree, un en-tete faux ou une autre
+//     version laissent la piece par defaut (src/piece/Sauvegarde.*,
+//     FormatPiece.*). Le compte rendu va dans mesures_sortie.txt ;
+//   - la duree d'une ecriture est mesuree (piece_ecriture_*), et
+//     VR18_PIECE_BANC=1 ecrit la piece 200 fois au lancement pour la mesurer.
+//   Les essais se lancent avec tester_piece.ps1.
 //
 // Jalon 4 (semaine du 21 au 27 dec.), jalon leger :
 //   - le cout de la stereo : VR18_YEUX=1 ne dessine que l'oeil gauche (il est
@@ -77,6 +91,9 @@
 //   VR18_MONO=1           un seul oeil, plein cadre (temoin)
 //   VR18_YEUX=1           jalon 4 : un seul oeil dessine dans la boucle des deux yeux
 //   VR18_COPIE=lignes     jalon 4 : l'ancienne copie (1440 copies par image)
+//   VR18_PIECE=chemin     jalon 5 : le fichier de la piece (sinon le dossier de donnees)
+//   VR18_PIECE_NEUVE=1    jalon 5 : ne relit pas le fichier, part de la piece par defaut
+//   VR18_PIECE_BANC=1     jalon 5 : ecrit la piece 200 fois au lancement (mesure)
 //
 // Diagnostic : a l'image 20, la paire est relue et enregistree dans
 // fenetre.png (l'image exacte que le blit pose dans la fenetre).
@@ -108,6 +125,7 @@
 
 #include "piece/Piece.h"
 #include "piece/Outils.h"
+#include "piece/Sauvegarde.h"
 #include "interaction/Saisie.h"
 #include "interaction/Deplacement.h"
 #include "interface/Tableau.h"
@@ -746,6 +764,76 @@ int nkmain(const NkEntryState &) {
     int refus = 0;
     int rangements = 0;
     MessageTableau messageTableau;
+
+    // ── Jalon 5 : la piece se recharge ──
+    {
+        char rapportPiece[512];
+        if (EnvVrai("VR18_PIECE_NEUVE")) {
+            std::snprintf(rapportPiece, sizeof(rapportPiece),
+                          "piece_chargement=non relu (VR18_PIECE_NEUVE=1), piece par defaut (%s)", atelier::CheminPiece());
+        } else {
+            atelier::EtatOutil lus[atelier::NOMBRE_OUTILS];
+            bool repris[atelier::NOMBRE_OUTILS];
+            const atelier::ResultatChargement chargement = atelier::ChargerPiece(lus, repris);
+            for (int i = 0; i < atelier::NOMBRE_OUTILS; ++i) {
+                if (!repris[i]) {
+                    continue;
+                }
+                // Range : sa place EXACTE. Libre : posee a plat, comme quand on l'a lache.
+                const nkxr::NkXrPose pose =
+                    lus[i].range ? atelier::PoseRangee(i) : atelier::PoseSurSupport(i, lus[i].pose);
+                saisie.Restaurer(i, pose, lus[i].range);
+            }
+            atelier::DecrireChargement(chargement, rapportPiece, sizeof(rapportPiece));
+            if (chargement.trouve && chargement.bilan.verdict == atelier::VerdictFichier::LU) {
+                int manquants[atelier::NOMBRE_OUTILS];
+                const int absents = saisie.Inventaire(manquants);
+                std::snprintf(message, sizeof(message), "Piece rechargee : %d outil(s) sur 5 a leur place.",
+                              atelier::NOMBRE_OUTILS - absents);
+            }
+        }
+        logger.Info("[VR18] {0}", rapportPiece);
+        sortie.Ligne(rapportPiece);
+        int manquantsDepart[atelier::NOMBRE_OUTILS];
+        std::snprintf(rapportPiece, sizeof(rapportPiece), "piece_ranges_au_depart=%d",
+                      atelier::NOMBRE_OUTILS - saisie.Inventaire(manquantsDepart));
+        sortie.Ligne(rapportPiece);
+    }
+    // ── Jalon 5 : la piece se garde, apres chaque geste qui la change ──
+    int sauvegardes = 0;
+    int echecsSauvegarde = 0;
+    NkVector<float64> tempsEcriture;  // ms, une par ecriture
+    auto GarderPiece = [&]() {
+        atelier::EtatOutil etat[atelier::NOMBRE_OUTILS];
+        for (int i = 0; i < atelier::NOMBRE_OUTILS; ++i) {
+            saisie.PlaceStable(i, etat[i].pose, etat[i].range);
+        }
+        const float64 debut = NkChrono::Now().nanoseconds;
+        const bool ok = atelier::SauverPiece(etat);
+        tempsEcriture.PushBack((NkChrono::Now().nanoseconds - debut) / 1.0e6);
+        if (ok) {
+            ++sauvegardes;
+        } else {
+            ++echecsSauvegarde;
+        }
+    };
+    if (EnvVrai("VR18_PIECE_BANC")) {
+        // La mesure de l'ecriture : 200 fois la meme piece, celle qu'on vient de relire.
+        for (int k = 0; k < 200; ++k) {
+            GarderPiece();
+        }
+        float64 maxi = 0.0;
+        for (usize k = 0; k < tempsEcriture.Size(); ++k) {
+            maxi = tempsEcriture[k] > maxi ? tempsEcriture[k] : maxi;
+        }
+        std::snprintf(ligne, sizeof(ligne), "piece_banc=%d ecritures (%d echec(s)), mediane %.3f ms, max %.3f ms",
+                      sauvegardes + echecsSauvegarde, echecsSauvegarde, Mediane(tempsEcriture), maxi);
+        logger.Info("[VR18] {0}", ligne);
+        sortie.Ligne(ligne);
+        sauvegardes = 0;
+        echecsSauvegarde = 0;
+        tempsEcriture.Clear();
+    }
     // La lisibilite du tableau (chapitre 14, exercice 1), en pixels d'oeil.
     float32 pixelsDepart = -1.f;
     float32 distanceDepart = 0.f;
@@ -909,6 +997,8 @@ int nkmain(const NkEntryState &) {
         em.directionVisee = nkxr::NkXrForward(visee.orientation);
         em.fermee = bouton.active && bouton.current;
         const interaction::Evenements ev = saisie.MettreAJour(em);
+        // Jalon 5 : un outil range, ou pose et immobile, change la piece.
+        bool pieceChangee = (ev.range >= 0 || ev.arrete >= 0);
         scene.mainFermee = em.fermee;
         scene.origineVisee = em.origineVisee;
         scene.finVisee = em.origineVisee + em.directionVisee * interaction::PORTEE_VISEE;
@@ -968,6 +1058,10 @@ int nkmain(const NkEntryState &) {
             std::snprintf(message, sizeof(message), "Nouvelle journee : les outils sont sur le poste.");
             tempsMessage = DUREE_MESSAGE;
             messageTableau.reste = 0.f;
+            pieceChangee = true;
+        }
+        if (pieceChangee) {
+            GarderPiece();  // tout de suite : personne ne ferme proprement en VR
         }
         tempsMessage -= dt;
         messageTableau.reste -= dt;
@@ -1160,6 +1254,22 @@ int nkmain(const NkEntryState &) {
     sortie.Ligne(ligne);
     std::snprintf(ligne, sizeof(ligne), "dernier_inventaire=%s", inventaireFin);
     sortie.Ligne(ligne);
+    {
+        float64 maxi = 0.0;
+        for (usize k = 0; k < tempsEcriture.Size(); ++k) {
+            maxi = tempsEcriture[k] > maxi ? tempsEcriture[k] : maxi;
+        }
+        std::snprintf(ligne, sizeof(ligne), "piece_sauvegardes=%d", sauvegardes);
+        sortie.Ligne(ligne);
+        std::snprintf(ligne, sizeof(ligne), "piece_echecs_sauvegarde=%d", echecsSauvegarde);
+        sortie.Ligne(ligne);
+        std::snprintf(ligne, sizeof(ligne), "piece_ecriture_mediane_ms=%.3f", Mediane(tempsEcriture));
+        sortie.Ligne(ligne);
+        std::snprintf(ligne, sizeof(ligne), "piece_ecriture_max_ms=%.3f", maxi);
+        sortie.Ligne(ligne);
+        std::snprintf(ligne, sizeof(ligne), "piece_fichier=%s", atelier::CheminPiece());
+        sortie.Ligne(ligne);
+    }
     if (pixelsDepart >= 0.f) {
         std::snprintf(ligne, sizeof(ligne),
                       "tableau=%s, lettre %.0f mm ; au depart a %.2f m : %.1f px (seuil du cours : 20 px) ; "

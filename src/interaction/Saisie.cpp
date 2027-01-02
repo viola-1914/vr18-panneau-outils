@@ -102,6 +102,36 @@ void Saisie::Reinitialiser() {
     mAttire = false;
 }
 
+void Saisie::Restaurer(int i, const xr::NkXrPose &pose, bool range) {
+    if (i < 0 || i >= NOMBRE_OUTILS || i == mTenu) {
+        return;
+    }
+    mPose[i] = pose;
+    mCible[i] = pose;
+    mEtat[i] = range ? Etat::RANGE : Etat::LIBRE;
+    mCibleEstSaPlace[i] = range;
+}
+
+void Saisie::PlaceStable(int i, xr::NkXrPose &pose, bool &range) const {
+    switch (mEtat[i]) {
+        case Etat::TENU:
+            pose = mAvantSaisie;  // il n'est pas encore pose ailleurs
+            range = mAvantSaisieRange;
+            break;
+        case Etat::VERS_SA_PLACE:
+        case Etat::RETOUR:
+        case Etat::DESCEND:
+            pose = mCible[i];  // la ou il va s'arreter
+            range = mCibleEstSaPlace[i];
+            break;
+        case Etat::RANGE:
+        case Etat::LIBRE:
+            pose = mPose[i];
+            range = (mEtat[i] == Etat::RANGE);
+            break;
+    }
+}
+
 int Saisie::Candidat(const EntreesMain &main) const {
     // D'abord a la main : l'outil le plus proche de la paume, a 15 cm au plus.
     int meilleur = -1;
@@ -245,6 +275,8 @@ Evenements Saisie::MettreAJour(const EntreesMain &main) {
             Animer(i, main.dt);
             if (avant != Etat::RANGE && mEtat[i] == Etat::RANGE) {
                 ev.range = i;
+            } else if (mEtat[i] == Etat::LIBRE) {
+                ev.arrete = i;  // semaine 5 : pose (ou revenu) et immobile
             }
         }
     }

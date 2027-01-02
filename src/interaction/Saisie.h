@@ -16,6 +16,11 @@
 //   - presente a une AUTRE silhouette, il n'est pas attire : il est refuse
 //     (teinte rouge, vibration) et, lache, il revient d'ou on l'a pris.
 //   - lache ailleurs, il descend se poser a plat sur le poste ou le sol.
+//
+// Semaine 5 : la piece se garde (src/piece/Sauvegarde.*). Saisie dit quand
+// un outil s'est arrete (range, ou pose et immobile : ce sont les gestes a
+// enregistrer), donne pour chaque outil sa derniere place STABLE (jamais une
+// pose en plein vol), et sait remettre un outil a une place relue.
 // Tous les mouvements passent par le pas de temps borne de la boucle
 // (chapitre 13, exercice 4).
 //
@@ -62,6 +67,7 @@ struct Evenements {
     int range = -1;
     int refuse = -1;       // vient d'etre presente a une mauvaise silhouette
     int pose = -1;         // lache hors de toute silhouette
+    int arrete = -1;       // semaine 5 : pose ou revenu, il ne bouge plus (hors silhouette)
 };
 
 class Saisie {
@@ -70,6 +76,14 @@ class Saisie {
 
     // Remet les cinq outils a leur place de depart, sur le poste.
     void Reinitialiser();
+
+    // Semaine 5 : remet un outil a une place relue dans le fichier de la
+    // piece, immobile (range sur sa silhouette, ou libre ailleurs).
+    void Restaurer(int i, const xr::NkXrPose &pose, bool range);
+
+    // Semaine 5 : la derniere place stable de l'outil, celle a enregistrer.
+    // Tenu : la ou on l'a pris ; en mouvement : la ou il va s'arreter.
+    void PlaceStable(int i, xr::NkXrPose &pose, bool &range) const;
 
     Evenements MettreAJour(const EntreesMain &main);
 
